@@ -9,7 +9,7 @@ publish = false
 [workspace]
 
 [dependencies]
-potion = { path = ".." }
+potion = { path = "../potion" }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }

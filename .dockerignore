@@ -1,0 +1,5 @@
+**/target
+**/_build
+**/node_modules
+.git
+**/.env*

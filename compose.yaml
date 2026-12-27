@@ -1,14 +1,13 @@
 # The tour behind a web server that gives it HTTPS. `server.sh` sets it up on
-# a server and picks the settings; by hand, from the repository's root:
-#   TOUR_DOMAIN=tour.example.com docker compose -f tour/compose.yaml up -d --build
+# a server and picks the settings; by hand:
+#   TOUR_DOMAIN=tour.example.com docker compose up -d --build
 name: potion-tour
 
 services:
   tour:
     image: potion-tour:${TOUR_TAG:-latest}
     build:
-      context: ..
-      dockerfile: tour/Dockerfile
+      context: .
       args:
         JOBS: ${TOUR_BUILD_JOBS:-}
     restart: unless-stopped

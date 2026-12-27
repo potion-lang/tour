@@ -13,8 +13,7 @@ use std::path::PathBuf;
 /// What GitHub sends for a push can be long: it lists the commits.
 pub const LONGEST: usize = 2 * 1024 * 1024;
 
-/// The tour's repository: its first address, and those it is moving to.
-const REPOSITORIES: [&str; 3] = ["Fabsolute/potion", "potion-language/potion", "potion-language/tour"];
+const REPOSITORY: &str = "potion-language/tour";
 
 pub struct Hook {
     pub secret: String,
@@ -36,8 +35,7 @@ impl Hook {
         let Ok(push) = serde_json::from_slice::<serde_json::Value>(body) else {
             return StatusCode::BAD_REQUEST;
         };
-        let ours = push["repository"]["full_name"].as_str().is_some_and(|name| REPOSITORIES.contains(&name));
-        if !ours || push["ref"] != format!("refs/heads/{}", self.branch) || push["deleted"] == true {
+        if push["repository"]["full_name"] != REPOSITORY || push["ref"] != format!("refs/heads/{}", self.branch) || push["deleted"] == true {
             return StatusCode::NO_CONTENT;
         }
         // (Already there: several pushes make one update.)

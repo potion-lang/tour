@@ -19,9 +19,9 @@ you are told what to add.
 HELP
 }
 
-readonly repository=${TOUR_REPOSITORY:-https://github.com/Fabsolute/potion.git}
+readonly repository=${TOUR_REPOSITORY:-https://github.com/potion-language/tour.git}
 readonly home=${TOUR_HOME:-/opt/potion-tour}
-readonly settings=$home/tour/.env
+readonly settings=$home/.env
 readonly units=/etc/systemd/system
 readonly local_port=8095
 
@@ -29,9 +29,14 @@ say() { printf '%s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
-# --- settings, in tour/.env (never run as shell code)
+# --- settings, in .env (never run as shell code)
 
-setting() { [[ ! -f $settings ]] || sed -n "s/^$1=//p" "$settings" | tail -1; }
+setting() {
+  local file=$settings
+  # (From before the move, see `move_here`.)
+  [[ -f $file ]] || file=$home/tour/.env
+  [[ ! -f $file ]] || sed -n "s/^$1=//p" "$file" | tail -1
+}
 
 save() {
   local new
@@ -67,7 +72,7 @@ room_to_build() {
   ((disk >= 4000)) || fail "building needs 4 GB of free disk space and there are $disk MB"
 }
 
-compose() { docker compose -f "$home/tour/compose.yaml" "$@"; }
+compose() { docker compose -f "$home/compose.yaml" "$@"; }
 
 # --- the machine
 
@@ -110,6 +115,20 @@ lock() {
   flock -w 1800 9 || fail "another update is still running"
 }
 
+# The tour was a folder of the compiler's repository. A server from then gets
+# this one, and keeps its settings, its certificates and what runs.
+move_here() {
+  [[ -f $home/tour/server.sh ]] || return 0
+  [[ -z $(git -C "$home" status --porcelain) ]] || fail "$home has changes of its own; nothing was updated"
+  say "The tour has a repository of its own now: $repository"
+  git -C "$home" fetch --quiet "$repository" "+refs/heads/$1:refs/remotes/origin/$1"
+  git -C "$home" remote set-url origin "$repository"
+  grep -qxF /.env "$home/.git/info/exclude" 2>/dev/null || { mkdir -p "$home/.git/info" && echo /.env >>"$home/.git/info/exclude"; }
+  [[ ! -f $home/tour/.env ]] || mv -- "$home/tour/.env" "$settings"
+  git -C "$home" checkout --quiet -B "$1" "origin/$1"
+  rmdir "$home/tour" 2>/dev/null || true
+}
+
 pull() {
   local branch=$1
   [[ -z $(git -C "$home" status --porcelain) ]] || fail "$home has changes of its own; nothing was updated"
@@ -122,6 +141,9 @@ pull() {
 }
 
 # --- the tour's container
+
+# (In a folder of its own while the tour was in the compiler's repository.)
+old_compose() { git -C "$home" show "$1:compose.yaml" 2>/dev/null || git -C "$home" show "$1:tour/compose.yaml"; }
 
 # Builds the new version while the old one runs, and goes back to the old one
 # if the new one does not start. (The build runs every lesson, so a commit
@@ -147,8 +169,8 @@ start_tour() {
   compose logs --tail=20 tour >&2 || true
   [[ -n $old && -s $live ]] || fail "the tour does not start"
   warn "the new version does not start; going back to $(cut -c1-7 "$live")"
-  git -C "$home" show "$(cat "$live"):tour/compose.yaml" |
-    TOUR_TAG=previous docker compose --project-directory "$home/tour" -f - up -d --no-build --wait --wait-timeout 90 tour ||
+  old_compose "$(cat "$live")" |
+    TOUR_TAG=previous docker compose --project-directory "$home" -f - up -d --no-build --wait --wait-timeout 90 tour ||
     fail "the old version does not start either"
   fail "the old version runs again"
 }
@@ -192,8 +214,8 @@ load_caddy() {
   local id=$1 domain=$2 running site='' new
   running=$(running_caddy "$id") || { echo "the configuration of the Caddy on port 443 cannot be read"; return 1; }
   if [[ -n $domain ]]; then
-    site=$(docker exec -i -e "TOUR_DOMAIN=$domain" "$id" caddy adapt --config - --adapter caddyfile 2>/dev/null <"$home/tour/proxy/site.caddy") ||
-      { echo "the Caddy on port 443 does not understand $home/tour/proxy/site.caddy"; return 1; }
+    site=$(docker exec -i -e "TOUR_DOMAIN=$domain" "$id" caddy adapt --config - --adapter caddyfile 2>/dev/null <"$home/proxy/site.caddy") ||
+      { echo "the Caddy on port 443 does not understand $home/proxy/site.caddy"; return 1; }
   fi
   new=$(printf '%s\n%s\n' "$running" "$site" | compose exec -T tour potion-tour front) ||
     { echo "the tour's site does not fit into the configuration of the Caddy on port 443"; return 1; }
@@ -223,14 +245,14 @@ attach() {
 watch_front() {
   local since status
   since=$(date +%s)
-  bash "$home/tour/server.sh" --attach || true
+  bash "$home/server.sh" --attach || true
   docker events --since "$since" --filter type=container --filter event=start --format '{{.Actor.ID}}' |
     while true; do
       status=0
       read -r -t 300 _ || status=$?
       # (Over 128: five minutes without a start. Otherwise Docker has stopped.)
       ((status == 0 || status > 128)) || break
-      bash "$home/tour/server.sh" --attach </dev/null || true
+      bash "$home/server.sh" --attach </dev/null || true
     done
 }
 
@@ -312,7 +334,7 @@ Wants=network-online.target docker.service
 Type=oneshot
 TimeoutStartSec=60min
 ExecStartPre=+/usr/bin/rm -f $requests/requested
-ExecStart=/bin/bash $home/tour/server.sh --deploy
+ExecStart=/bin/bash $home/server.sh --deploy
 $(restrictions)
 UNIT
   install_unit potion-tour-update.path <<UNIT
@@ -339,7 +361,7 @@ After=docker.service
 Wants=docker.service
 
 [Service]
-ExecStart=/bin/bash $home/tour/server.sh --watch-front
+ExecStart=/bin/bash $home/server.sh --watch-front
 Restart=always
 RestartSec=5
 $(restrictions)
@@ -406,7 +428,7 @@ say_webhook() {
   cat <<TEXT
 
 To update the tour after every push to $(setting TOUR_BRANCH), add this webhook once, on
-https://github.com/Fabsolute/potion/settings/hooks/new
+https://github.com/potion-language/tour/settings/hooks/new
 
     Payload URL    https://$1/hooks/github
     Content type   application/json
@@ -435,12 +457,13 @@ online() {
   valid_domain "$domain" || fail "give the tour's domain: server.sh tour.example.com"
   getent ahosts "$domain" >/dev/null || fail "$domain is not in the DNS yet. Point it to this server, then try again."
   if [[ ! -d $home/.git ]]; then
-    say "Getting Potion into $home."
+    say "Getting the tour into $home."
     git clone --quiet --branch "$branch" "$repository" "$home"
   fi
   lock
+  move_here "$branch"
   pull "$branch"
-  [[ -f $home/tour/server.sh ]] || fail "the branch $branch has no tour"
+  [[ -f $home/server.sh ]] || fail "the branch $branch has no tour"
   save TOUR_DOMAIN "$domain"
   save TOUR_BRANCH "$branch"
   if [[ $webhook == off ]]; then
@@ -451,7 +474,7 @@ online() {
     [[ $(setting TOUR_WEBHOOK_SECRET) =~ ^[0-9a-f]{64}$ ]] ||
       save TOUR_WEBHOOK_SECRET "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
   fi
-  exec bash "$home/tour/server.sh" --release
+  exec bash "$home/server.sh" --release
 }
 
 release() {
@@ -478,7 +501,7 @@ release() {
 deploy() {
   lock
   pull "$(setting TOUR_BRANCH)"
-  exec bash "$home/tour/server.sh" --deployed
+  exec bash "$home/server.sh" --deployed
 }
 
 deployed() {
@@ -489,7 +512,7 @@ deployed() {
 }
 
 remove() {
-  [[ -f $home/tour/compose.yaml ]] || fail "there is no tour in $home"
+  [[ -f $home/compose.yaml ]] || fail "there is no tour in $home"
   remove_units potion-tour-update.path potion-tour-update.service potion-tour-proxy.service
   find_front
   if [[ $front == caddy ]]; then

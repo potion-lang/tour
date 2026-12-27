@@ -12,18 +12,19 @@ The tour itself runs pure functions on the BEAM, so the server needs no Rust.
 
 ## Try it
 
-With Docker, on any system. From the repository's root:
+With Docker, on any system:
 
 ```bash
-docker build -f tour/Dockerfile -t potion-tour .
+docker build -t potion-tour .
 docker run --rm -p 8080:8080 potion-tour
 ```
 
 Then open http://localhost:8080. (On a public server use compose.yaml, which
 limits the container further.)
 
-Without Docker it needs Linux, because the sandbox does, and Erlang/OTP 29 or
-newer. In this folder:
+Without Docker it needs Linux, because the sandbox does, Erlang/OTP 29 or
+newer, and clones of [potion](https://github.com/potion-language/potion) and [web](https://github.com/potion-language/web)
+next to this repository. Then:
 
 ```bash
 cargo run --release -- prepare   # compiles the built-in library, once per change to it
@@ -60,12 +61,17 @@ The program begins in `main.potion`. The tour runs `main` of the first version,
 loads the next one into the running system as `potion start --watch` does, and
 runs its `main`. A version keeps the files it does not write again. A `.sql`
 file is the schema that queries are checked against, and `use Web;` brings
-in [the web package](../packages/web). `src/parts.rs` has the rules.
+in [the web package](https://github.com/potion-language/web). `src/parts.rs` has the rules.
 
 Run `prepare` and `check` after a change to the language, the built-in library
 or the compiler's messages. The Docker build runs both too, and fails if a
 lesson does not give its output. Pages are made when the server starts, so
 restart it to see a change.
+
+The Docker build does not use the clones next to this repository. It gets the
+compiler and the web package from GitHub, at the two commits named at the top
+of the `Dockerfile`. When `check` passes with newer ones, `./pin.sh` writes them
+there. The tour goes on with the old ones until then.
 
 `cargo test --release` starts real servers and tries to break out of the
 sandbox. Run it as root too: only then does each run get a user of its own.
@@ -83,15 +89,15 @@ It needs:
 On the server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Fabsolute/potion/main/tour/server.sh -o potion-tour.sh
+curl -fsSL https://raw.githubusercontent.com/potion-language/tour/main/server.sh -o potion-tour.sh
 sudo bash potion-tour.sh tour.example.com
 ```
 
-[server.sh](server.sh) gets Potion into `/opt/potion-tour`, builds the tour,
+[server.sh](server.sh) gets the tour into `/opt/potion-tour`, builds the tour,
 puts it online with HTTPS, and shows the webhook to add on GitHub. Run it again
 to update, to change the domain or after a change to the machine's other
 sites; `--help` lists the rest. It keeps its settings in
-`/opt/potion-tour/tour/.env`. There you can also set the variables of
+`/opt/potion-tour/.env`. There you can also set the variables of
 [compose.yaml](compose.yaml), such as `TOUR_SLOTS` and `TOUR_MEMORY`.
 
 ### Next to other sites
@@ -129,10 +135,10 @@ running the script.
 
 ### By hand
 
-Without the script, from the repository's root:
+Without the script:
 
 ```bash
-TOUR_DOMAIN=tour.example.com docker compose -f tour/compose.yaml up -d --build
+TOUR_DOMAIN=tour.example.com docker compose up -d --build
 ```
 
 `/health` answers `ok` while programs can be run.

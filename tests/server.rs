@@ -164,13 +164,13 @@ fn has_every_runtime_module() {
     let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let has = |module: &str| assert!(here.join(format!("target/ebin/{module}.beam")).is_file(), "{module} is not there: run `prepare`");
     // Written in Erlang, and in Potion.
-    for file in std::fs::read_dir(here.join("../src/runtime")).unwrap() {
+    for file in std::fs::read_dir(here.join("../potion/src/runtime")).unwrap() {
         let file = file.unwrap().path();
         if file.extension().is_some_and(|e| e == "forms") {
             has(&format!("Potion.{}@", file.file_stem().unwrap().to_str().unwrap()));
         }
     }
-    for file in std::fs::read_dir(here.join("../lib")).unwrap() {
+    for file in std::fs::read_dir(here.join("../potion/lib")).unwrap() {
         let Ok(text) = std::fs::read_to_string(file.unwrap().path()) else { continue };
         text.lines().filter_map(|l| l.strip_prefix("module \"")?.split('"').next()).for_each(has);
     }
@@ -324,13 +324,13 @@ fn webhook_asks_for_an_update() {
         .0
     };
     let push = |repository: &str, branch: &str, more: &str| format!(r#"{{"ref":"refs/heads/{branch}","repository":{{"full_name":"{repository}"}}{more}}}"#);
-    let good = push("Fabsolute/potion", "tour", "");
+    let good = push("potion-language/tour", "tour", "");
     for (event, body) in [
         ("ping", good.clone()),
-        ("push", push("Fabsolute/potion", "main", "")),
+        ("push", push("potion-language/tour", "main", "")),
         ("push", push("someone/potion", "tour", "")),
-        ("push", push("potion-language/web", "tour", "")),
-        ("push", push("Fabsolute/potion", "tour", r#","deleted":true"#)),
+        ("push", push("potion-language/potion", "tour", "")),
+        ("push", push("potion-language/tour", "tour", r#","deleted":true"#)),
     ] {
         assert_eq!(send(event, &sign(&body), &body), 204, "{event} {body}");
     }
@@ -340,17 +340,10 @@ fn webhook_asks_for_an_update() {
     }
     assert!(!s.request.exists());
     // Longer than a program may be; and a second push before the update.
-    let long = push("Fabsolute/potion", "tour", &format!(r#","commits":"{}""#, "x".repeat(1_000_000)));
+    let long = push("potion-language/tour", "tour", &format!(r#","commits":"{}""#, "x".repeat(1_000_000)));
     assert_eq!(send("push", &sign(&long), &long), 202);
     assert_eq!(send("push", &sign(&good), &good), 202);
     assert!(s.request.exists());
-    // The addresses it is moving to.
-    for repository in ["potion-language/potion", "potion-language/tour"] {
-        std::fs::remove_file(&s.request).unwrap();
-        let moved = push(repository, "tour", "");
-        assert_eq!(send("push", &sign(&moved), &moved), 202, "{repository}");
-        assert!(s.request.exists(), "{repository}");
-    }
 }
 
 #[test]

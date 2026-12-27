@@ -117,7 +117,7 @@ fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-const SOURCE: &str = "https://github.com/Fabsolute/potion";
+const SOURCE: &str = "https://github.com/potion-language/potion";
 
 fn frame(title: &str, class: &str, main: &str) -> String {
     format!(
