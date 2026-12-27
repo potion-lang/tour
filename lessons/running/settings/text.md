@@ -4,11 +4,21 @@ Passwords, ports and addresses differ from machine to machine, so they come from
 
 While developing, `[env] files = [".env"]` in `potion.toml` reads them from a file.
 
-Erlang and Elixir libraries have settings of their own. A `config` block in your project sets them as the program starts:
+Erlang and Elixir libraries have settings of their own. An ordinary function of your project gives them, for each library by its name:
 
 ```potion
-config {
-    logger: [level: #info],
-    mailer: [url: Env.require("MAIL_URL"), pool_size: 5],
+module Settings {
+    export function all() -> {
+        logger: [level: #info],
+        mailer: [url: Env.require("MAIL_URL"), pool_size: 5],
+    };
 }
+```
+
+`potion.toml` names the function, and it runs once as the program starts:
+
+```toml
+[application]
+supervisor = "App"
+config = "Settings.all"
 ```
