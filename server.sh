@@ -118,8 +118,10 @@ lock() {
 # The tour was a folder of the compiler's repository. A server from then gets
 # this one, and keeps its settings, its certificates and what runs.
 move_here() {
-  [[ -f $home/tour/server.sh ]] || return 0
-  [[ -z $(git -C "$home" status --porcelain) ]] || fail "$home has changes of its own; nothing was updated"
+  [[ ! -f $home/server.sh ]] || return 0
+  # (Its settings are no change. After a push to the compiler's repository
+  # they can be all that is left in tour/.)
+  [[ -z $(git -C "$home" status --porcelain -- . ':!tour/.env') ]] || fail "$home has changes of its own; nothing was updated"
   say "The tour has a repository of its own now: $repository"
   git -C "$home" fetch --quiet "$repository" "+refs/heads/$1:refs/remotes/origin/$1"
   git -C "$home" remote set-url origin "$repository"
