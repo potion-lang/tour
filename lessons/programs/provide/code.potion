@@ -1,0 +1,44 @@
+provide {
+    Greeter: Friendly("Ada"),
+    Greeter as Night: Sleepy(),
+    Settings: once Main.load(),
+}
+
+module Main {
+    export function load(): Settings {
+        IO.println("(loading the settings)");
+        return Settings("Tea house");
+    }
+
+    function welcome(guest: string, greeter: Greeter = provided): string ->
+        greeter.greet(guest);
+
+    function late(guest: string, greeter: Greeter = provided Night): string ->
+        greeter.greet(guest);
+
+    function sign(settings: Settings = provided): string -> settings.title;
+
+    export function main() {
+        IO.println(welcome("Joe"));
+        IO.println(late("Joe"));
+        IO.println(welcome("Joe", Friendly("Eve")));
+        IO.println("${sign()}, ${sign()}");
+    }
+}
+
+// file: Greeter.potion
+interface Greeter for G {
+    function greet(g: G, guest: string): string;
+}
+
+struct Settings(title: string);
+
+struct Friendly(name: string): Greeter {
+    export function greet(f: Friendly, guest: string): string ->
+        "welcome ${guest}, I am ${f.name}";
+}
+
+struct Sleepy(): Greeter {
+    export function greet(_: Sleepy, guest: string): string ->
+        "${guest}, we are closed";
+}

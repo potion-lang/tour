@@ -1,0 +1,1 @@
+=> ((#ok, "tea"), ["the clock runs", "the store keeps a cup"])

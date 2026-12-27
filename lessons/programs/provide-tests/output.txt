@@ -1,0 +1,4 @@
+PASS  Party: the invitation goes to the guest
+PASS  Party: without provide it is the program's mailer
+2 tests, all passed
+=> "mail.example.com sent an invitation to ada"

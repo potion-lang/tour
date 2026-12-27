@@ -9,6 +9,20 @@ const KEYWORDS = new Set(
 const TYPES = new Set("atom bool bytes float int int64 json list map number pid ref regex stream string task unknown void".split(" "));
 // A sigil's text has no `${...}`; of an ordinary string this finds only the quote.
 const TOKEN = /(\/\/[^\n]*)|(\br"(?:\\.|[^"\\\n])*(?:"[a-z]*)?)|(")|(#(?:"[^"\n]*"?|[A-Za-z_]\w*[?!]?))|(\b\d[\w]*(?:\.\d\w*)?)|(@[A-Za-z_]\w*(?:\.\w+)*)|([A-Za-z_]\w*)|([{}\n])/g;
+// `provide` and the words that go with it are names elsewhere.
+const isProvide = (word, code, at) => {
+  const after = code.slice(at + word.length, at + word.length + 20);
+  switch (word) {
+    case "provide":
+      return /^\s+(?:\{|struct\b|[A-Z])/.test(after);
+    case "provided":
+      return /=\s*$/.test(code.slice(Math.max(0, at - 20), at));
+    case "once":
+    case "scoped":
+      return /:\s*$/.test(code.slice(Math.max(0, at - 20), at)) && /^\s+\w/.test(after);
+  }
+  return false;
+};
 // In a regex: an escape or a class ([a-z]), or a sign with a meaning.
 const REGEX_PART = /(\\.|\[\^?\]?(?:\\.|[^\]\\])*\])|(\(\?(?:<?[=!]|:|P?<\w+>)|\{\d+(?:,\d*)?\}|[()|*+?^$.])/g;
 // Text up to the string's end, a `${`, or the line's end.
@@ -62,7 +76,7 @@ function paintCode(code, at, out, inHole, oneLine) {
       continue;
     }
     let kind = comment ? "comment" : atom ? "atom" : number ? "number" : annotation ? "keyword" : null;
-    if (word) kind = KEYWORDS.has(word) || (word === "test" && /^\s*"/.test(code.slice(m.index + 4))) || (SIGILS.has(word) && code[m.index + word.length] === '"') ? "keyword" : (TYPES.has(word) && code[m.index - 1] !== ".") || /^[A-Z]/.test(word) ? "type" : null;
+    if (word) kind = KEYWORDS.has(word) || (word === "test" && /^\s*"/.test(code.slice(m.index + 4))) || isProvide(word, code, m.index) || (SIGILS.has(word) && code[m.index + word.length] === '"') ? "keyword" : (TYPES.has(word) && code[m.index - 1] !== ".") || /^[A-Z]/.test(word) ? "type" : null;
     if (kind === null) continue;
     out.append(code.slice(end, m.index), span(`t-${kind}`, text));
     end = m.index + text.length;

@@ -3,11 +3,11 @@ use Web;
 struct Session(user: string, cart: list<string> = []);
 
 supervisor App {
-    MemorySessions();
+    provide MemorySessions();
 }
 
 module Main {
-    function sessions(): Sessions<Session> -> Sessions<Session>(App.MemorySessions);
+    function sessions(): Sessions<Session> -> Sessions<Session>();
 
     // The request that a browser sends with this cookie.
     function request(c: Cookie): Request -> Request("GET", [], {}, {"cookie": "${c.name}=${c.value}"}, "");

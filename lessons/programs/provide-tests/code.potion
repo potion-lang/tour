@@ -1,0 +1,39 @@
+provide {
+    Mailer: Smtp("mail.example.com"),
+}
+
+module Main {
+    export function main(): string -> Party.invite("ada");
+}
+
+// file: Party.potion
+module Party {
+    export function invite(name: string, mailer: Mailer = provided): string ->
+        mailer.send(name, "an invitation");
+}
+
+// file: Party.test.potion
+partial module Party {
+    test "the invitation goes to the guest" {
+        provide { Mailer: Fake() }
+        assert invite("joe") == "joe: an invitation";
+    }
+
+    test "without provide it is the program's mailer" {
+        assert invite("eve") == "mail.example.com sent an invitation to eve";
+    }
+}
+
+// file: Mailer.potion
+interface Mailer for M {
+    function send(m: M, to: string, text: string): string;
+}
+
+struct Smtp(host: string): Mailer {
+    export function send(m: Smtp, to: string, text: string): string ->
+        "${m.host} sent ${text} to ${to}";
+}
+
+struct Fake(): Mailer {
+    export function send(_: Fake, to: string, text: string): string -> "${to}: ${text}";
+}

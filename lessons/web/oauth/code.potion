@@ -1,5 +1,9 @@
 use Web;
 
+supervisor App {
+    provide MemoryTokens();
+}
+
 module Main {
     function token(account: OAuth.Account): string -> match (account.token()) {
         Ok(token) -> token,
@@ -12,6 +16,7 @@ module Main {
     }
 
     export function main() {
+        App.start();
         const sent = ask(["login", "acme"]);
         const address = Map.get(sent.headers, "location") ?? "";
         IO.println("${sent.status} ${List.first(String.split(address, "&")) ?? ""}");
@@ -21,7 +26,7 @@ module Main {
         IO.println("${back.status} ${back.body}");
 
         // The tokens that Acme gave, to call it for the user later on.
-        const account = Auth.acme().account(MemoryTokens.start(), "acme 7");
+        const account = Auth.acme().account("acme 7");
         account.keep(OAuth.Profile("7", "Ada", tokens: OAuth.Tokens("t0k3n")));
         IO.println(token(account));
         account.forget();

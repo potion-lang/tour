@@ -115,7 +115,8 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
             Err(e) if version.files.iter().any(|(f, _)| *f == e.path) => return wrong(found(version, &e.error.message, &e.path, Some(e.error.span))),
             Err(e) => return wrong(found(version, &format!("{}: {}", e.path.display(), e.error.message), main_file, None)),
         };
-        let own = |o: &&potion::CompileOutput| !o.lib && !o.extern_only && o.kind != "runtime";
+        // (The program's `provide` block is a module that is made for it.)
+        let own = |o: &&potion::CompileOutput| !o.lib && !o.extern_only && (o.kind != "runtime" || potion::provide::is_block(&o.module));
         let forms = work.join(n.to_string());
         std::fs::create_dir(&forms).map_err(|e| e.to_string())?;
         // (The web package runs along, but is not shown.)

@@ -1,0 +1,48 @@
+supervisor App {
+    provide Memory();
+}
+
+struct Cart(user: string, store: Store = provided) {
+    export function add(c: Cart, item: string): string ->
+        c.store.put(c.user, item);
+    export function item(c: Cart): Option<string> -> c.store.get(c.user);
+}
+
+module Main {
+    function healthy(checks: list<Check> = provided): list<string> ->
+        [c in checks -> c.report()];
+
+    export function main(): (Option<string>, list<string>) {
+        App.start();
+        Cart("ada").add("tea");
+        return (Cart("ada").item(), healthy());
+    }
+}
+
+// file: Store.potion
+interface Store for S {
+    function get(s: S, key: string): Option<string>;
+    function put(s: S, key: string, value: string): string;
+}
+
+server Memory(items: map<string, string> = {}): Store {
+    export call get(s: Memory, key: string): Option<string> -> Map.get(s.items, key);
+
+    export call put(s: Memory, key: string, value: string): (string, Memory) ->
+        (value, {...s, items: {...s.items, [key]: value}});
+}
+
+// file: Checks.potion
+interface Check for C {
+    function report(c: C): string;
+}
+
+provide struct ClockCheck(): Check {
+    export function report(_: ClockCheck): string -> "the clock runs";
+}
+
+// Its own fields are filled too.
+provide struct StoreCheck(store: Store = provided): Check {
+    export function report(c: StoreCheck): string ->
+        "the store keeps ${c.store.put("check", "a cup")}";
+}

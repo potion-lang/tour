@@ -1,0 +1,24 @@
+provide {
+    Shop: scoped Shop("no shop"),
+}
+
+struct Shop(name: string);
+
+module Main {
+    function title(id: int, shop: Shop = provided): string ->
+        "order ${id} of ${shop.name}";
+
+    function page(id: int): string -> "<h1>${title(id)}</h1>";
+
+    function request(name: string, id: int): string {
+        provide { Shop: Shop(name) }
+        const task = Task.start(() -> title(id + 1));
+        return "${page(id)} ${Task.await(task)}";
+    }
+
+    export function main() {
+        IO.println(request("Tea house", 1));
+        IO.println(request("Cake corner", 7));
+        IO.println(page(9));
+    }
+}
