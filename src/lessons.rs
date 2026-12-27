@@ -119,6 +119,9 @@ fn escape(text: &str) -> String {
 
 const SOURCE: &str = "https://github.com/potion-language/potion";
 
+/// A moon or a sun; `web/theme.js` handles the click.
+const THEME_BUTTON: &str = r#"<button type="button" id="theme" aria-label="Dark theme" title="Light or dark"><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.8 8.8 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9 9.9 9.9 0 1 0 12.9 12.9.7.7 0 0 0-.9-.9z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>"#;
+
 fn frame(title: &str, class: &str, main: &str) -> String {
     format!(
         r##"<!doctype html>
@@ -130,12 +133,13 @@ fn frame(title: &str, class: &str, main: &str) -> String {
 <meta name="description" content="Learn the Potion programming language in your browser: short lessons with code you can change and run.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
 <script src="/app.js" defer></script>
 </head>
 <body class="{class}">
 <header>
 <a class="name" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Potion <span>language tour</span></a>
-<nav><a href="/contents">Contents</a><a href="{SOURCE}">GitHub</a></nav>
+<nav><a href="/contents">Contents</a><a href="{SOURCE}">GitHub</a>{THEME_BUTTON}</nav>
 </header>
 {main}
 </body>

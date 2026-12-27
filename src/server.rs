@@ -54,7 +54,7 @@ pub async fn serve(address: &str, tour: &Tour, content: &Path, runner: Arc<Runne
     for (path, html) in lessons::pages(tour) {
         files.insert(path, (HTML, Bytes::from(html)));
     }
-    for (name, kind) in [("style.css", "text/css; charset=utf-8"), ("app.js", "text/javascript; charset=utf-8"), ("favicon.svg", "image/svg+xml")] {
+    for (name, kind) in [("style.css", "text/css; charset=utf-8"), ("app.js", "text/javascript; charset=utf-8"), ("theme.js", "text/javascript; charset=utf-8"), ("favicon.svg", "image/svg+xml")] {
         let file = content.join("web").join(name);
         let bytes = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         files.insert(format!("/{name}"), (kind, Bytes::from(bytes)));

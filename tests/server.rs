@@ -203,7 +203,7 @@ fn shows_compiled_code() {
 #[test]
 fn serves_pages_and_limits_requests() {
     let s = Server::start(1);
-    for path in ["/", "/basics/hello-world", "/contents", "/everything", "/app.js", "/health"] {
+    for path in ["/", "/basics/hello-world", "/contents", "/everything", "/app.js", "/theme.js", "/health"] {
         assert_eq!(s.get(path).0, 200, "{path}");
     }
     for path in ["/nope", "/../Cargo.toml", "/lessons", "/web/app.js"] {

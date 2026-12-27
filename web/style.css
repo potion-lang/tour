@@ -1,52 +1,32 @@
-/* The colours of the icon: its yellow, the cat, the glass and the cork. */
+/* The colours of the icon: its yellow, the cat, the glass and the cork. Each is
+   given for the light and the dark theme. theme.js sets data-theme;
+   without scripts the system's theme is used. */
 :root {
   color-scheme: light dark;
-  --page: #fffaf0;
-  --panel: #ffffff;
-  --ink: #1d1b2e;
-  --quiet: #665f73;
-  --line: #eadfcb;
-  --link: #a33d20;
+  --page: light-dark(#fffaf0, #14121f);
+  --panel: light-dark(#ffffff, #1d1b2e);
+  --ink: light-dark(#1d1b2e, #fff6e5);
+  --quiet: light-dark(#665f73, #b5adc0);
+  --line: light-dark(#eadfcb, #393550);
+  --link: light-dark(#a33d20, #ffbf4d);
   --accent: #ffb52e;
   --on-accent: #1d1b2e;
-  --bar: #ffb52e;
-  --bar-quiet: #4a3a1c;
-  --well: #fdf1dc;
-  --mark: #ffd9cf;
-  --keyword: #a33d20;
-  --type: #0b6478;
-  --string: #48690f;
-  --number: #8a5000;
-  --atom: #a82a5c;
-  --comment: #625b6e;
-  --error: #b3201c;
-  --warning: #855000;
+  --bar: light-dark(#ffb52e, #1d1b2e);
+  --bar-quiet: light-dark(#4a3a1c, #b5adc0);
+  --well: light-dark(#fdf1dc, #272440);
+  --mark: light-dark(#ffd9cf, #5a2a30);
+  --keyword: light-dark(#a33d20, #ffbf4d);
+  --type: light-dark(#0b6478, #7fd0e0);
+  --string: light-dark(#48690f, #b5d97f);
+  --number: light-dark(#8a5000, #ff9f7a);
+  --atom: light-dark(#a82a5c, #ff9fbb);
+  --comment: light-dark(#625b6e, #aaa1ba);
+  --error: light-dark(#b3201c, #ff9a8c);
+  --warning: light-dark(#855000, #ffcf70);
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #14121f;
-    --panel: #1d1b2e;
-    --ink: #fff6e5;
-    --quiet: #b5adc0;
-    --line: #393550;
-    --link: #ffbf4d;
-    --accent: #ffb52e;
-    --on-accent: #1d1b2e;
-    --bar: #1d1b2e;
-    --bar-quiet: #b5adc0;
-    --well: #272440;
-    --mark: #5a2a30;
-    --keyword: #ffbf4d;
-    --type: #7fd0e0;
-    --string: #b5d97f;
-    --number: #ff9f7a;
-    --atom: #ff9fbb;
-    --comment: #aaa1ba;
-    --error: #ff9a8c;
-    --warning: #ffcf70;
-  }
-}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -69,7 +49,7 @@ header {
 header a { color: var(--ink); text-decoration: none; }
 header a:hover { text-decoration: underline; }
 header a:focus-visible { outline-color: var(--ink); }
-header nav { display: flex; gap: 1.25rem; }
+header nav { display: flex; align-items: center; gap: 1.25rem; }
 .name { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
 .name span { color: var(--bar-quiet); font-weight: 400; }
 h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
@@ -106,6 +86,12 @@ button { min-height: 2.25rem; padding: 0 1rem; border: 1px solid var(--line); bo
 button:hover { border-color: var(--link); }
 #run { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 #run:disabled { opacity: 0.6; cursor: progress; }
+/* The sun in the dark theme, the moon in the light one: what a click gives. */
+#theme { display: grid; place-items: center; width: 2.25rem; margin: 0 -0.5rem; padding: 0; border-color: transparent; }
+#theme:hover { border-color: currentColor; }
+#theme:focus-visible { outline-color: var(--ink); }
+#theme svg { width: 1.25rem; height: 1.25rem; }
+:root:not([data-theme]) #theme, [data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
 [hidden] { display: none !important; }
 .views { display: grid; min-height: 0; }
 .editor { position: relative; overflow: hidden; }
@@ -157,4 +143,5 @@ button:hover { border-color: var(--link); }
   .editor pre, .editor textarea { font-size: 1rem; }
   .steps a, .steps span { padding: 0.4rem 0; }
 }
-@media (max-width: 27rem) { .name span { display: none; } }
+@media (max-width: 30rem) { .name span { display: none; } }
+@media (max-width: 23rem) { header nav { gap: 0.75rem; } }
