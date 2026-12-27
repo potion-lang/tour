@@ -9,6 +9,8 @@ The Potion tour on a server (Linux with systemd; installs Docker on Ubuntu)
   server.sh tour.example.com   put the tour online at this domain, or update it
   server.sh                    the same, with the domain it already has
 
+  --redirect OLD  send readers of this domain to the tour's. A domain that the
+                  tour had before is added by itself (--no-redirect: none)
   --branch NAME   the branch to follow (main)
   --no-webhook    do not update after a push to GitHub (--webhook: do again)
   --remove        take the tour off this server (the settings stay)
@@ -106,6 +108,16 @@ has_systemd() { [[ -d /run/systemd/system ]]; }
 valid_domain() {
   local label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'
   [[ ${#1} -le 253 && $1 =~ ^($label\.)+[a-z]{2,63}$ ]]
+}
+
+# "NEW, OLD, ...": the tour's domain, then those that redirect to it. Keeps
+# what is there, with the domain until now and one more (or nothing).
+sites() {
+  local more=$2 all=$1 old
+  for old in $(setting TOUR_SITES | tr ',' ' ') $(setting TOUR_DOMAIN) $more; do
+    [[ ", $all, " == *", $old, "* ]] || all+=", $old"
+  done
+  printf '%s\n' "$all"
 }
 
 # --- the code
@@ -216,7 +228,7 @@ load_caddy() {
   local id=$1 domain=$2 running site='' new
   running=$(running_caddy "$id") || { echo "the configuration of the Caddy on port 443 cannot be read"; return 1; }
   if [[ -n $domain ]]; then
-    site=$(docker exec -i -e "TOUR_DOMAIN=$domain" "$id" caddy adapt --config - --adapter caddyfile 2>/dev/null <"$home/proxy/site.caddy") ||
+    site=$(docker exec -i -e "TOUR_DOMAIN=$domain" -e "TOUR_SITES=$(setting TOUR_SITES | grep . || echo "$domain")" "$id" caddy adapt --config - --adapter caddyfile 2>/dev/null <"$home/proxy/site.caddy") ||
       { echo "the Caddy on port 443 does not understand $home/proxy/site.caddy"; return 1; }
   fi
   new=$(printf '%s\n%s\n' "$running" "$site" | compose exec -T tour potion-tour front) ||
@@ -445,7 +457,7 @@ TEXT
 
 # Settings first, then the new code; that code does the rest (`release`).
 online() {
-  local domain=$1 branch=$2 webhook=$3
+  local domain=$1 branch=$2 webhook=$3 redirect=$4 all
   prepare_machine
   branch=${branch:-$(setting TOUR_BRANCH)}
   branch=${branch:-main}
@@ -458,6 +470,8 @@ online() {
   domain=${domain,,}
   valid_domain "$domain" || fail "give the tour's domain: server.sh tour.example.com"
   getent ahosts "$domain" >/dev/null || fail "$domain is not in the DNS yet. Point it to this server, then try again."
+  redirect=${redirect,,}
+  [[ -z $redirect || $redirect == none ]] || valid_domain "$redirect" || fail "not a domain: $redirect"
   if [[ ! -d $home/.git ]]; then
     say "Getting the tour into $home."
     git clone --quiet --branch "$branch" "$repository" "$home"
@@ -466,6 +480,8 @@ online() {
   move_here "$branch"
   pull "$branch"
   [[ -f $home/server.sh ]] || fail "the branch $branch has no tour"
+  if [[ $redirect == none ]]; then all=$domain; else all=$(sites "$domain" "$redirect"); fi
+  save TOUR_SITES "$all"
   save TOUR_DOMAIN "$domain"
   save TOUR_BRANCH "$branch"
   if [[ $webhook == off ]]; then
@@ -526,11 +542,13 @@ remove() {
 }
 
 main() {
-  local domain='' branch='' webhook='' action=online
+  local domain='' branch='' webhook='' redirect='' action=online
   while (($#)); do
     case $1 in
       -h | --help) usage; return ;;
       --branch) branch=${2:?--branch needs a name}; shift ;;
+      --redirect) redirect=${2:?--redirect needs a domain}; shift ;;
+      --no-redirect) redirect=none ;;
       --webhook) webhook=on ;;
       --no-webhook) webhook=off ;;
       --remove) action=remove ;;
@@ -544,7 +562,7 @@ main() {
   ((EUID == 0)) || fail "run this as root (sudo)"
   resources
   case $action in
-    online) online "$domain" "$branch" "$webhook" ;;
+    online) online "$domain" "$branch" "$webhook" "$redirect" ;;
     watch-front) watch_front ;;
     *) "$action" ;;
   esac

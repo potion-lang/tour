@@ -1,6 +1,13 @@
 # The tour's site. `server.sh` also gives it to a Caddy that already serves
-# this machine's other sites.
-{$TOUR_DOMAIN} {
+# this machine's other sites. TOUR_SITES is the domain and the ones it had
+# before, "tour.example.com, old.example.com", which send readers on to it.
+# (GitHub follows no redirect, so the webhook stays at all of them.)
+{$TOUR_SITES} {
+	@moved {
+		not host {$TOUR_DOMAIN}
+		not path /hooks/github
+	}
+	redir @moved https://{$TOUR_DOMAIN}{uri} permanent
 	encode zstd gzip
 	request_body /hooks/github {
 		max_size 2MB

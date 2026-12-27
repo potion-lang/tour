@@ -50,6 +50,7 @@ services:
     depends_on: [tour]
     environment:
       TOUR_DOMAIN: ${TOUR_DOMAIN:-localhost}
+      TOUR_SITES: ${TOUR_SITES:-${TOUR_DOMAIN:-localhost}}
     ports: ["${TOUR_HTTP:-80}:80", "${TOUR_HTTPS:-443}:443"]
     networks: [inside, outside]
     volumes:

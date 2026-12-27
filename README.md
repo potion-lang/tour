@@ -100,6 +100,12 @@ sites; `--help` lists the rest. It keeps its settings in
 `/opt/potion-tour/.env`. There you can also set the variables of
 [compose.yaml](compose.yaml), such as `TOUR_SLOTS` and `TOUR_MEMORY`.
 
+After a change of domain (`server.sh new.example.com`) the old one sends readers
+to the same page at the new one, as long as its DNS record points to the server.
+`--redirect old.example.com` adds such a domain by hand, and `--no-redirect`
+drops them all. GitHub follows no redirects, so `/hooks/github` stays at the old
+domain too; give the webhook the new address before the old domain goes.
+
 ### Next to other sites
 
 The script looks at who has ports 80 and 443:
