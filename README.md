@@ -1,5 +1,7 @@
 # The Potion language tour
 
+Online at https://tour.potion-lang.org.
+
 A website that teaches Potion one short lesson at a time. Each lesson has a
 program that the reader can change and run. The server compiles the program and
 runs it on the BEAM, in a sandbox.
