@@ -244,6 +244,7 @@ title = "Beyond Potion"
 folder = "beyond"
 lessons = [
     "erlang-and-elixir",
+    "erlang-strings",
     "unchecked",
     "from-erlang",
     "pure-functions",

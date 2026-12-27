@@ -1,0 +1,16 @@
+extern module inet {
+    function parse_address(text: list<int>): Result<(int, int, int, int), atom>;
+    function ntoa(address: (int, int, int, int)): list<int>;
+}
+
+module Main {
+    export function main(): (list<int>, Result<string, atom>, Result<string, atom>) {
+        return (String.to_charlist("çay"), next("10.0.0.5"), next("ten"));
+    }
+
+    // The address after `text`.
+    function next(text: string): Result<string, atom> {
+        const (a, b, c, d) = inet.parse_address(String.to_charlist(text))?;
+        return Ok(String.from_charlist(inet.ntoa((a, b, c, d + 1))));
+    }
+}
