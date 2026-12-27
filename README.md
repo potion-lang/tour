@@ -62,8 +62,10 @@ version. (Such a line typed into a file starts a new tab at the next run.)
 The program begins in `main.potion`. The tour runs `main` of the first version,
 loads the next one into the running system as `potion start --watch` does, and
 runs its `main`. A version keeps the files it does not write again. A `.sql`
-file is the schema that queries are checked against, and `use Web;` brings
-in [the web package](https://github.com/potion-language/web). `src/parts.rs` has the rules.
+file is the schema that queries are checked against. A folder with a
+`potion.toml` is a package, with its code in `src`, and the program depends on
+it (`// file: kargo/potion.toml`, `// file: kargo/src/Rates.potion`). `use Web;`
+brings in [the web package](https://github.com/potion-language/web). `src/parts.rs` has the rules.
 
 Run `prepare` and `check` after a change to the language, the built-in library
 or the compiler's messages. The Docker build runs both too, and fails if a

@@ -1,0 +1,46 @@
+provide {
+    Kargo.Rates: Express(),
+}
+
+struct Express(): Kargo.Rates {
+    export function price(_: Express, kg: int): int -> 50 + kg * 20;
+}
+
+module Main {
+    export function main() {
+        IO.println("5 kg: ${Kargo.Shipping.cost(5)}");
+        IO.println("a box: ${Kargo.Shipping.box()}");
+    }
+}
+
+// file: kargo/potion.toml
+[project]
+name = "kargo"
+version = "0.1.0"
+
+[package]
+description = "What it costs to send something."
+licenses = ["Apache-2.0"]
+
+// file: kargo/src/Shipping.potion
+namespace Kargo;
+
+provide {
+    Rates: FlatRate(),
+}
+
+module Shipping {
+    export function cost(kg: int, rates: Rates = provided): int ->
+        rates.price(kg);
+
+    /// A box is always sent as 2 kg.
+    export function box(): int -> cost(2);
+}
+
+interface Rates for R {
+    function price(r: R, kg: int): int;
+}
+
+struct FlatRate(): Rates {
+    export function price(_: FlatRate, kg: int): int -> kg * 10;
+}

@@ -136,7 +136,7 @@ fn is_empty(text: &str) -> bool {
 
 fn is_file_name(name: &str) -> bool {
     name.len() <= 80
-        && (name.ends_with(".potion") || name.ends_with(".sql"))
+        && (name.ends_with(".potion") || name.ends_with(".sql") || name.ends_with("/potion.toml"))
         && name.split('/').all(|p| p.starts_with(|c: char| c.is_ascii_alphanumeric()) && p.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)))
 }
 
@@ -173,7 +173,8 @@ mod tests {
         assert_eq!(of("a\n// version 0.2\n// file: B.potion\nb"), [("main.potion (0.1)".to_string(), "a"), ("B.potion (0.2)".to_string(), "b")]);
         // Ordinary comments.
         assert_eq!(shown("// version two\n  // file: x\na").len(), 1);
-        for bad in ["../a.potion", "/a.potion", "a.erl", "a//b.potion", ".a.potion"] {
+        assert_eq!(shown("a\n// file: kargo/potion.toml\nb")[0].1[1], file("kargo/potion.toml", "b\n"));
+        for bad in ["potion.toml", "kargo/Cargo.toml", "../a.potion", "/a.potion", "a.erl", "a//b.potion", ".a.potion"] {
             assert_eq!(split(&format!("x\n// file: {bad}\n")).unwrap_err().line, 2);
         }
     }

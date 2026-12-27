@@ -175,6 +175,7 @@ lessons = [
     "projects",
     "prompt",
     "packages",
+    "provide-packages",
 ]
 
 [[chapter]]

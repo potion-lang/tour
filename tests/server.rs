@@ -151,6 +151,20 @@ fn runs_files_and_versions() {
     assert_eq!(text(&sql("id")["value"]), "\"select id from users\"");
     assert_eq!(sql("ids")["compile_error"]["line"], 2);
 
+    // A folder with a potion.toml is a package, with a `provide` block of its own.
+    let kargo = |main: &str, toml: &str| {
+        s.run(&format!(
+            "{main}module Main {{\n    export function main(): int -> Kargo.Rate.cost(5);\n}}\n\
+            // file: kargo/potion.toml\n[project]\nname = \"kargo\"\n{toml}\n\
+            // file: kargo/src/Rate.potion\nnamespace Kargo;\nstruct Rate(cents: int) {{\n    export function cost(kg: int, r: Rate = provided): int -> kg * r.cents;\n}}\nprovide {{ Rate: Rate(10) }}\n"
+        ))
+    };
+    let package = "[package]\ndescription = \"x\"\nlicenses = [\"MIT\"]";
+    assert_eq!(text(&kargo("", package)["value"]), "50");
+    assert_eq!(text(&kargo("provide { Kargo.Rate: Kargo.Rate(7) }\n", package)["value"]), "35");
+    let e = &kargo("", "")["compile_error"];
+    assert!(text(&e["file"]) == "kargo/potion.toml" && text(&e["message"]).contains("`[package]` section"), "{e}");
+
     // Files stay in the run's folder.
     for name in ["../a.potion", "/tmp/a.potion", "a/../../b.potion"] {
         let v = s.run(&format!("module Main {{\n    export function main() {{ }}\n}}\n// file: {name}\nmodule A {{ }}\n"));

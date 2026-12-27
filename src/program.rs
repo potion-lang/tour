@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
+const PROJECT: &str = potion::project::FILE;
 /// The package that a program with `use Web;` gets.
 const WEB: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/web.rs"));
 /// The package's own schema: who uses each table, its name and its text.
@@ -97,8 +98,8 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
         message: message.to_string(),
         file: file.display().to_string(),
         version: v.from.get(file).and_then(|n| names[*n].clone()),
-        line: span.map_or(1, |s| s.line),
-        col: span.map_or(1, |s| s.col),
+        line: span.map_or(1, |s| s.line.max(1)),
+        col: span.map_or(1, |s| s.col.max(1)),
     };
     let main_file = Path::new(parts::MAIN);
     if job == Job::Show {
@@ -201,6 +202,9 @@ fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::Compi
             potion::Tests::Leave
         }
     };
+    // Folders with a potion.toml are packages, which the program depends on.
+    let packages = packages(version)?;
+    sources.retain(|(f, _)| !packages.iter().any(|(_, folder)| f.starts_with(folder)));
     let options = potion::Options {
         version: version.name.clone(),
         sql: (!schema.is_empty()).then(|| potion::sql::Setup { dialect: "postgres".to_string(), files: schema, database: None }),
@@ -209,16 +213,28 @@ fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::Compi
         no_nif: job == Job::Run,
         beam_fallback: job == Job::Run,
         keep_ast: job == Job::Run,
+        extra_sources: if packages.is_empty() { Vec::new() } else { sources.clone() },
         ..Default::default()
     };
     let mut written = Vec::new();
-    for (f, text) in &sources {
+    let in_packages = version.files.iter().filter(|(f, _)| packages.iter().any(|(_, folder)| f.starts_with(folder)));
+    for (f, text) in sources.iter().chain(in_packages) {
         let path = home.join(f);
         let _ = std::fs::create_dir_all(path.parent().unwrap());
         let _ = std::fs::write(&path, text);
         written.push(path);
     }
-    let outputs = potion::compile_sources_with(sources, &[], &options);
+    let outputs = if packages.is_empty() {
+        potion::compile_sources_with(sources, &[], &options)
+    } else {
+        // (The program's own files are `extra_sources`: it has no `src`.)
+        potion::project::Project::load_str("[project]\nname = \"tour_program\"\n", Path::new(""))
+            .map_err(|e| in_file(PROJECT.into(), e))
+            .and_then(|mut project| {
+                project.path_dependencies = packages.into_iter().collect();
+                potion::compile_project(&project, &options)
+            })
+    };
     for path in written {
         let _ = std::fs::remove_file(&path);
         let folders = path.ancestors().skip(1).take_while(|f| *f != home);
@@ -227,6 +243,25 @@ fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::Compi
         }
     }
     outputs
+}
+
+/// The packages among the files: the name and the folder of each.
+fn packages(version: &Version) -> Result<Vec<(String, PathBuf)>, potion::FileError> {
+    let tomls = version.files.iter().filter(|(f, _)| f.file_name().is_some_and(|n| n == PROJECT));
+    tomls
+        .map(|(f, text)| {
+            let folder = f.parent().unwrap_or(Path::new("")).to_path_buf();
+            let project = potion::project::Project::load_str(text, &folder).map_err(|e| in_file(f.clone(), e))?;
+            if project.package.is_none() {
+                return Err(in_file(f.clone(), "a folder with a potion.toml is a package here: it needs a `[package]` section".into()));
+            }
+            Ok((project.name, folder))
+        })
+        .collect()
+}
+
+fn in_file(path: PathBuf, message: String) -> potion::FileError {
+    potion::FileError { path, source: String::new(), error: potion::error::CompileError::new(message, Default::default()) }
 }
 
 fn work_folder(home: &Path) -> Result<PathBuf, String> {
