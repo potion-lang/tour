@@ -1,0 +1,16 @@
+struct Counter(count: int = 0) {
+    export function add(c: Counter, by: int): Counter -> {...c, count: c.count + by};
+}
+
+module Main {
+    function between(n: int, low: int, high: int): int -> Int.max(low, Int.min(n, high));
+
+    export function main(): (int, list<int>, list<string>) {
+        const add15 = Counter.add.with(15);
+        return (
+            add15(Counter(3)).count,
+            List.map([-5, 50, 200], between.with(0, 100)),
+            List.map([10, 255], Int.to_string.with(16)),
+        );
+    }
+}
