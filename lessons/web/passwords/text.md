@@ -6,4 +6,4 @@ Both are slow on purpose, about a tenth of a second, so that whoever steals the 
 
 `matches` takes an `Option`. For a user who does not exist, give it `#none`: it takes as long and gives `false`, so nobody can learn from the time of an answer who has an account.
 
-A login is then a session that knows the user: `sessions().start(req, Session(user.id))`. The web package has [a whole site with it](https://github.com/potion-language/web/tree/main/login).
+A login is then a session that knows the user: `sessions().start(req, Session(user.id))`. The web package has [a whole site with it](https://github.com/potion-language/web/tree/main/examples/login).
