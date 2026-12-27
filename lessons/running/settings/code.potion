@@ -4,7 +4,9 @@ module Main {
         return Int.parse(text) ?? raise "PORT is not a number: ${text}";
     }
 
-    export function main(): (int, Result<string, Failure>) {
-        return (port(), try Env.require("DB_PASSWORD"));
+    function page_size(): int -> Application.get<int>(#shop, #page_size) ?? 20;
+
+    export function main(): (int, int, Result<string, Failure>) {
+        return (port(), page_size(), try Env.require("DB_PASSWORD"));
     }
 }

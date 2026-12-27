@@ -22,3 +22,5 @@ module Settings {
 supervisor = "App"
 config = "Settings.all"
 ```
+
+Your own program can keep settings there too, or in `sys.config`, as is usual on the BEAM. `Application.get<int>(#shop, #page_size)` reads one with its type, and gives `#none` when it is not set.
