@@ -1,0 +1,8 @@
+<h2>Ada</h2>
+<p>Tea in <strong>two</strong> steps:</p>
+<ol>
+<li>Boil the water</li>
+<li>Wait, and see <a href="/times">the times</a></li>
+</ol>
+<p>&lt;script&gt;alert(&quot;no&quot;)&lt;/script&gt;</p>
+

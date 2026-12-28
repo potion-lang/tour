@@ -1,0 +1,19 @@
+module Main {
+    function sorted(text: string): Result<string, CommandError> {
+        const done = Command.run("sort", ["-r"], input: text, timeout: 5000)?;
+        return Ok(done.output);
+    }
+
+    function describe(result: Result<string, CommandError>): string {
+        return match (result) {
+            Ok(output) -> "sorted: ${output}",
+            Error(#not_found) -> "there is no program `sort` here",
+            Error((#timeout, _)) -> "it took too long",
+            Error(_) -> "it cannot run",
+        };
+    }
+
+    export function main() {
+        IO.println(describe(sorted("cake\ntea\nlemon\n")));
+    }
+}

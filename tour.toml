@@ -135,6 +135,7 @@ lessons = [
     "regex-parse",
     "dates",
     "files",
+    "commands",
     "bytes",
     "binary-formats",
 ]
@@ -223,6 +224,7 @@ lessons = [
     "html",
     "html-attributes",
     "html-renderable",
+    "markdown",
     "pages",
     "forms",
     "cookies",

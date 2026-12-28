@@ -1,0 +1,18 @@
+module Main {
+    function comment(author: string, text: string): Html -> html"""
+        <h2>${author}</h2>
+        ${Markdown.to_html(text)}
+        """;
+
+    export function main() {
+        const page = comment("Ada", """
+            Tea in **two** steps:
+
+            1. Boil the water
+            2. Wait, and see [the times](/times)
+
+            <script>alert("no")</script>
+            """);
+        IO.println(Html.to_string(page));
+    }
+}
