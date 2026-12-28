@@ -6,8 +6,10 @@ A website that teaches Potion one short lesson at a time. Each lesson has a
 program that the reader can change and run. The server compiles the program and
 runs it on the BEAM, in a sandbox.
 
-The code is a Rust crate of its own (`potion-tour`), which uses the compiler
-as a library. The website needs no JavaScript packages.
+The website is written in Potion, with [potion_web](https://github.com/potion-language/web):
+`src` has the server, `priv/public` what the browser gets as it is, without any
+JavaScript packages. For each run it starts `potion-tour`, a small Rust program
+in `sandbox` that uses the compiler as a library.
 
 `main.erl` and `main.rs`, at the bottom of the page, show the program as `potion build` compiles it.
 The tour itself runs pure functions on the BEAM, so the server needs no Rust.
@@ -25,27 +27,30 @@ Then open http://localhost:8080. (On a public server use compose.yaml, which
 limits the container further.)
 
 Without Docker it needs Linux, because the sandbox does, Erlang/OTP 29 or
-newer, and clones of [potion](https://github.com/potion-language/potion) and [web](https://github.com/potion-language/web)
+newer, Elixir, `potion`, and clones of [potion](https://github.com/potion-language/potion) and [web](https://github.com/potion-language/web)
 next to this repository. Then:
 
 ```bash
-cargo run --release -- prepare   # compiles the built-in library, once per change to it
-cargo run --release -- serve
+(cd sandbox && cargo run --release -- prepare)   # once per change to the compiler or its library
+potion start
 ```
+
+(It listens on every address of the machine, not only on 127.0.0.1.)
 
 ## Lessons
 
-`tour.toml` lists the chapters and lessons in order. A lesson is a folder,
+`src/Contents.potion` lists the chapters and lessons in order. A lesson is a folder,
 `lessons/<chapter>/<lesson>/`, with three files:
 
 - `text.md`: the text. Its first line is the title (`# Servers`).
 - `code.potion`: the program. The tour runs `main` of the module that has one,
   then its tests.
-- `output.txt`: what the program prints and returns. `check --write` makes it.
+- `output.txt`: what the program prints and returns. `Check.write` makes it.
 
 ```bash
-cargo run --release -- check           # does every lesson still give its output.txt?
-cargo run --release -- check --write   # write the outputs anew, then read the diff
+export TOUR_ADDRESS=127.0.0.1:0   # any free port, next to a tour that runs
+potion run Check lessons          # does every lesson still give its output.txt?
+potion run Check write            # write the outputs anew, then read the diff
 ```
 
 A program can have more than one file, and more than one version. Lines of
@@ -65,20 +70,27 @@ runs its `main`. A version keeps the files it does not write again. A `.sql`
 file is the schema that queries are checked against. A folder with a
 `potion.toml` is a package, with its code in `src`, and the program depends on
 it (`// file: kargo/potion.toml`, `// file: kargo/src/Rates.potion`). `use Web;`
-brings in [the web package](https://github.com/potion-language/web). `src/parts.rs` has the rules.
+brings in [the web package](https://github.com/potion-language/web). `sandbox/src/parts.rs` has the rules.
 
-Run `prepare` and `check` after a change to the language, the built-in library
+Run `prepare` and `Check lessons` after a change to the language, the built-in library
 or the compiler's messages. The Docker build runs both too, and fails if a
 lesson does not give its output. Pages are made when the server starts, so
 restart it to see a change.
 
 The Docker build does not use the clones next to this repository. It gets the
 compiler and the web package from GitHub, at the two commits named at the top
-of the `Dockerfile`. When `check` passes with newer ones, `./pin.sh` writes them
+of the `Dockerfile`. When `Check lessons` passes with newer ones, `./pin.sh` writes them
 there. The tour goes on with the old ones until then.
 
-`cargo test --release` starts real servers and tries to break out of the
-sandbox. Run it as root too: only then does each run get a user of its own.
+The tests start real servers, from a release of the project, and try to break
+out of the sandbox. Run them as root too: only then does each run get a user of
+its own.
+
+```bash
+potion release
+rm -rf _build/server && mkdir _build/server && tar xzf _build/release/tour-*.tar.gz -C _build/server
+(cd sandbox && cargo test --release)
+```
 
 ## Put it on a server
 
@@ -117,7 +129,7 @@ The script looks at who has ports 80 and 443:
 - **Nobody**: the tour gets a Caddy of its own.
 - **A Caddy in Docker**, such as another project's: the tour's site
   ([proxy/site.caddy](proxy/site.caddy)) is added to the configuration that
-  runs there, wherever it came from ([src/front.rs](src/front.rs)). Its other
+  runs there, wherever it came from ([sandbox/src/front.rs](sandbox/src/front.rs)). Its other
   sites and its files do not change. It forgets the tour when it restarts or
   loads its file again, so the service `potion-tour-proxy` looks after each
   start of a container and every five minutes. Loading the site for the first
@@ -155,14 +167,15 @@ TOUR_DOMAIN=tour.example.com docker compose up -d --build
 
 | Variable | Meaning |
 | --- | --- |
-| `TOUR_ADDRESS` | where to listen (`127.0.0.1:8080`) |
+| `TOUR_ADDRESS` | an address with the port to listen on (`127.0.0.1:8080`); the server listens on every address |
 | `TOUR_SLOTS` | how many programs run at once (the number of cores) |
 | `TOUR_IP_HEADER` | the header with the reader's address, behind a web server |
 | `TOUR_WEBHOOK_SECRET` | the secret of GitHub's webhook (none: no webhook) |
 | `TOUR_BRANCH` | the branch whose pushes ask for an update (`main`) |
 | `TOUR_UPDATE_REQUEST` | the file that asks for it (`/updates/requested`) |
-| `TOUR_CONTENT` | the folder with `tour.toml` (`.`) |
-| `TOUR_EBIN` | the folder that `prepare` fills (`target/ebin`) |
+| `TOUR_LESSONS` | the folder with the lessons (`lessons`) |
+| `TOUR_SANDBOX` | the program that runs programs (`sandbox/target/release/potion-tour`) |
+| `TOUR_EBIN` | the folder that `prepare` fills (`sandbox/target/ebin`) |
 
 ## The sandbox
 
@@ -182,4 +195,4 @@ Compose adds a second wall: the container has a read-only file system, no way
 out to the network, only the two rights it needs to change users, and limits on
 its memory, processes and CPU. Nothing a reader writes is kept.
 
-`src/sandbox.rs` has the details.
+`sandbox/src/sandbox.rs` has the details.

@@ -31,6 +31,16 @@ module Sandbox {
         };
     }
 
+    /// Whether programs can be run at all, with a warning where the sandbox is
+    /// weaker than on a server.
+    export function ready() {
+        match (Command.run(Settings.sandbox(), ["ready"])) {
+            Ok(Command.Done(0, warnings)) -> { IO.print(warnings); },
+            Ok(Command.Done(_, why)) -> raise why,
+            Error(_) -> raise "${Settings.sandbox()} did not run (TOUR_SANDBOX)",
+        }
+    }
+
     function wait(runs: server<Runs>, left: int): Option<int> {
         const slot = runs.take();
         if (slot != #none || left <= 0) {

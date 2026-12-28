@@ -10,7 +10,7 @@ for name in potion web; do
     exit 1
   fi
   git -C "../$name" fetch --quiet origin
-  if ! git -C "../$name" merge-base --is-ancestor "$rev" origin/main; then
+  if [ -z "$(git -C "../$name" branch --remotes --contains "$rev")" ]; then
     echo "error: $rev of $name is not on GitHub yet; push it first" >&2
     exit 1
   fi
