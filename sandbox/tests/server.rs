@@ -1,12 +1,15 @@
-//! Starts the real server and sends it programs, friendly and not.
+//! Starts the real server, the Potion project around this crate, and sends
+//! it programs, friendly and not.
 //!
-//! Needs Erlang and a filled `target/ebin` (`cargo run -- prepare`). What
-//! the kernel enforces per user is only there when the tests run as root,
-//! as in the Docker image.
+//! Needs Erlang, a filled `target/ebin` (`cargo run -- prepare`) and the
+//! server's release, unpacked in `_build/server` (README.md). `TOUR_SERVER`
+//! is another command that starts the server. What the kernel enforces per user is only there when the
+//! tests run as root, as in the Docker image.
 
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
+use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 
 struct Server {
@@ -21,7 +24,17 @@ struct Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        // The server is a process group: `potion`, a shell, Erlang.
+        let group = -(self.child.id() as i32);
+        unsafe { libc::kill(group, libc::SIGTERM) };
+        for _ in 0..100 {
+            if unsafe { libc::kill(group, 0) } != 0 {
+                break;
+            }
+            let _ = self.child.try_wait();
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        unsafe { libc::kill(group, libc::SIGKILL) };
         let _ = self.child.wait();
     }
 }
@@ -35,8 +48,13 @@ impl Server {
         // As /tmp: every slot's user makes its folder here.
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o1777)).unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_potion-tour"))
-            .arg("serve")
+        let command = std::env::var("TOUR_SERVER").unwrap_or("_build/server/bin/tour start".into());
+        let mut words = command.split(' ');
+        let mut child = Command::new(words.next().unwrap())
+            .args(words)
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
+            .process_group(0)
+            .env("TOUR_SANDBOX", env!("CARGO_BIN_EXE_potion-tour"))
             .env("TOUR_ADDRESS", "127.0.0.1:0")
             .env("TOUR_SLOTS", slots.to_string())
             .env("TOUR_IP_HEADER", "X-Real-IP")
@@ -47,10 +65,11 @@ impl Server {
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
-        let mut line = String::new();
-        BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
-        let address = line.trim().rsplit('/').next().unwrap().to_string();
-        assert!(address.contains(':'), "the server did not start: {line}");
+        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines().map_while(Result::ok);
+        let line = lines.find(|l| l.starts_with("the tour is on ")).expect("the server did not start");
+        let address = line.rsplit('/').next().unwrap().to_string();
+        // (What it says later must go somewhere.)
+        std::thread::spawn(move || lines.for_each(|l| println!("{l}")));
         Server { request: tmp.join("requested"), child, address, _alone: alone }
     }
 
@@ -178,13 +197,13 @@ fn has_every_runtime_module() {
     let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let has = |module: &str| assert!(here.join(format!("target/ebin/{module}.beam")).is_file(), "{module} is not there: run `prepare`");
     // Written in Erlang, and in Potion.
-    for file in std::fs::read_dir(here.join("../potion/src/runtime")).unwrap() {
+    for file in std::fs::read_dir(here.join("../../potion/src/runtime")).unwrap() {
         let file = file.unwrap().path();
         if file.extension().is_some_and(|e| e == "forms") {
             has(&format!("Potion.{}@", file.file_stem().unwrap().to_str().unwrap()));
         }
     }
-    for file in std::fs::read_dir(here.join("../potion/lib")).unwrap() {
+    for file in std::fs::read_dir(here.join("../../potion/lib")).unwrap() {
         let Ok(text) = std::fs::read_to_string(file.unwrap().path()) else { continue };
         text.lines().filter_map(|l| l.strip_prefix("module \"")?.split('"').next()).for_each(has);
     }
@@ -220,7 +239,7 @@ fn serves_pages_and_limits_requests() {
     for path in ["/", "/basics/hello-world", "/contents", "/everything", "/app.js", "/theme.js", "/health"] {
         assert_eq!(s.get(path).0, 200, "{path}");
     }
-    for path in ["/nope", "/../Cargo.toml", "/lessons", "/web/app.js"] {
+    for path in ["/nope", "/../potion.toml", "/lessons", "/web/app.js"] {
         assert_eq!(s.get(path).0, 404, "{path}");
     }
     let (status, _) = s.request("POST /run HTTP/1.1\r\nHost: tour\r\nConnection: close\r\nContent-Length: 1\r\n\r\nx");

@@ -1,0 +1,55 @@
+use Web;
+
+/// `POST /run` runs the program that is its body, and `POST /compile` shows
+/// the code that the compiler makes of it.
+struct Programs(runs: server<Runs>, ip_header: Option<string>) {
+    /// The longest program, in bytes. (The sandbox has the same limit.)
+    const LONGEST = 32 * 1024;
+
+    @Http.post("/run")
+    export function run(p: Programs, req: Request): Http.Reply -> answer(p, req, #run);
+
+    @Http.post("/compile")
+    export function compile(p: Programs, req: Request): Http.Reply -> answer(p, req, #show);
+
+    function answer(p: Programs, req: Request, job: Sandbox.Job): Http.Reply {
+        // Only the tour's own pages (a browser lets other sites send plain text).
+        if (Http.header(req, "x-tour") != Ok("1")) {
+            return Http.text("programs are run from the tour's pages", status: 403);
+        }
+        if (Bytes.size(String.to_bytes(req.body)) > LONGEST) {
+            return Http.text("the program is too long", status: 413);
+        }
+        const from = visitor(p, req);
+        return match (p.runs.enter(from)) {
+            #too_many -> Http.text("Your other programs are still running. Wait until one ends and try again.", status: 429),
+            #too_often -> Http.text("That was a lot of runs. Wait a few seconds and try again.", status: 429),
+            #ok -> {
+                defer p.runs.leave(from);
+                return match (Sandbox.run(p.runs, req.body, job)) {
+                    Ok(outcome) -> Response(200, outcome, {"content-type": "application/json", "cache-control": "no-store"}),
+                    Error(#busy) -> Http.text("The server is busy. Try again in a moment.", status: 503),
+                };
+            },
+        };
+    }
+
+    /// The address that counts: an IPv6 visitor has a whole /64. Without a
+    /// proxy's header all visitors are one.
+    function visitor(p: Programs, req: Request): string {
+        const Ok(name) = p.ip_header else {
+            return "";
+        };
+        const text = String.trim(Http.header(req, name) ?? "");
+        return match (inet.parse_address(String.to_charlist(text))) {
+            Ok((0, 0, 0, 0, 0, 0xffff, high, low)) -> "${high / 256}.${high % 256}.${low / 256}.${low % 256}",
+            Ok((a, b, c, d, _, _, _, _)) -> "${a}:${b}:${c}:${d}",
+            Ok((a, b, c, d)) -> "${a}.${b}.${c}.${d}",
+            Error(_) -> "",
+        };
+    }
+}
+
+extern module inet {
+    function parse_address(text: list<int>): Result<(int, int, int, int) | (int, int, int, int, int, int, int, int), atom>;
+}

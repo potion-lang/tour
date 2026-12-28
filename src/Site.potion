@@ -1,0 +1,43 @@
+use Web;
+
+/// Every address of the tour.
+module Site {
+    export function handler(runs: server<Runs>): Http.Handler {
+        const pages = Pages.all(Lesson.load_all());
+        return Router.of([Programs(runs, Settings.ip_header()), Hooks(Settings.hook()), Health(runs)])
+            |> shown(pages)
+            |> Http.static("/", Application.priv(#tour, "public"))
+            |> Http.error_pages(Pages.error)
+            |> safe();
+    }
+
+    /// Middleware that answers with a page, made once at the start.
+    function shown(handler: Http.Handler, pages: map<string, string>): Http.Handler -> (req: Request): Http.Reply -> {
+        if (req.method != "GET" && req.method != "HEAD") {
+            return handler(req);
+        }
+        return match (Map.get(pages, "/${String.join(req.path, "/")}")) {
+            Ok(html) -> Response(200, html, {"content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300"}),
+            #none -> handler(req),
+        };
+    };
+
+    /// Middleware for all answers: a page loads only what the tour serves,
+    /// and no other site can show one in a frame.
+    function safe(handler: Http.Handler): Http.Handler -> (req: Request): Http.Reply -> {
+        const r = Http.response(handler(req));
+        return {...r, headers: {
+            ...r.headers,
+            "x-content-type-options": "nosniff",
+            "referrer-policy": "same-origin",
+            "content-security-policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        }};
+    };
+}
+
+/// `GET /health`, for the container.
+struct Health(runs: server<Runs>) {
+    @Http.get("/health")
+    export function health(h: Health, req: Request): Http.Reply ->
+        h.runs.healthy() ? Http.text("ok") : Http.error(503, "every slot is out of use");
+}

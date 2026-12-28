@@ -1,0 +1,31 @@
+/// A lesson: the folder `dir`, with `text.md` (its `# Title` first),
+/// `code.potion`, and `output.txt`: what the program shows, so that a page
+/// has it before anything runs (`Check` compares them).
+struct Lesson(chapter: string, title: string, path: string, dir: string, text: Html, code: string, output: string) {
+    /// Every lesson, in order.
+    export function load_all(): list<Lesson> ->
+        List.flat_map(Contents.chapters(), c -> [name in c.lessons -> load(c, name)]);
+
+    function load(chapter: Chapter, name: string): Lesson {
+        const dir = Path.join(Path.join(Settings.lessons(), chapter.folder), name);
+        const text = read(Path.join(dir, "text.md"));
+        const Ok([title, body]) = Regex.captures(text, r"^# ([^\n]+)\n(.*)$"s) else {
+            raise "${dir}: text.md starts with `# Title`";
+        };
+        return Lesson(
+            chapter: chapter.title,
+            title: String.trim(title),
+            path: "/${chapter.folder}/${name}",
+            dir: dir,
+            text: Markdown.to_html(body),
+            code: read(Path.join(dir, "code.potion")),
+            // (`Check.write` makes it.)
+            output: File.read(Path.join(dir, "output.txt")) ?? ""
+        );
+    }
+
+    function read(path: string): string -> match (File.read(path)) {
+        Ok(text) -> text,
+        Error(why) -> raise "${path}: ${Settings.reason(why)}",
+    };
+}

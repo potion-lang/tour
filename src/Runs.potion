@@ -1,0 +1,59 @@
+/// Who may run a program, and where. A slot is a place in the sandbox for one
+/// program at a time, with a user of its own.
+///
+/// `now` has the runs of each address that go on or wait, and `left` how many
+/// each may still start, and when that was counted.
+server Runs(free: list<int>, slots: int = 0, now: map<string, int> = {}, left: map<string, (float, int)> = {}) {
+    /// Runs an address may start in a row; one more comes back every `REFILL`
+    /// milliseconds.
+    const BURST = 20.0;
+    const REFILL = 2000.0;
+
+    function init(state: Runs): Runs -> {...state, slots: List.length(state.free)};
+
+    /// A run of `address` begins, unless it has too many at once (half of the
+    /// slots) or began too many.
+    export call enter(state: Runs, address: string): (#ok | #too_many | #too_often, Runs) {
+        const running = Map.get(state.now, address) ?? 0;
+        if (running >= Int.max(state.slots / 2, 1)) {
+            return (#too_many, state);
+        }
+        const time = erlang.monotonic_time(#millisecond);
+        const left = refilled(Map.get(state.left, address) ?? (BURST, time), time);
+        if (left < 1.0) {
+            return (#too_often, state);
+        }
+        // (Who has all of them back need not be remembered.)
+        const others = Map.size(state.left) > 10_000 ? Map.filter(state.left, (_, l) -> refilled(l, time) < BURST) : state.left;
+        return (#ok, {...state, now: {...state.now, [address]: running + 1}, left: {...others, [address]: (left - 1.0, time)}});
+    }
+
+    function refilled((left, at): (float, int), time: int): float -> Float.min(left + (time - at) / REFILL, BURST);
+
+    /// The run that `enter` let in has ended.
+    export cast leave(state: Runs, address: string): Runs {
+        const running = Map.get(state.now, address) ?? 0;
+        return {...state, now: running > 1 ? {...state.now, [address]: running - 1} : Map.remove(state.now, address)};
+    }
+
+    /// A slot that nobody uses, until `give_back`.
+    export call take(state: Runs): (Option<int>, Runs) -> match (state.free) {
+        [slot, ...free] -> (Ok(slot), {...state, free: free}),
+        [] -> (#none, state),
+    };
+
+    export cast give_back(state: Runs, slot: int): Runs -> {...state, free: [...state.free, slot]};
+
+    /// The slot could not be cleaned: nobody gets it again.
+    export cast give_up(state: Runs, slot: int): Runs {
+        IO.println("slot ${slot} is out of use");
+        return {...state, slots: state.slots - 1};
+    }
+
+    /// Whether there are slots left.
+    export call healthy(state: Runs): bool -> state.slots > 0;
+}
+
+extern module erlang {
+    function monotonic_time(unit: #millisecond): int;
+}

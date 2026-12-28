@@ -17,8 +17,8 @@ const PROJECT: &str = potion::project::FILE;
 const WEB: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/web.rs"));
 /// The package's own schema: who uses each table, its name and its text.
 const WEB_SCHEMAS: &[(&str, &str, &str)] = &[
-    ("SqlSessions", "sessions", include_str!("../../web/schema/sessions.sql")),
-    ("SqlTokens", "oauth_tokens", include_str!("../../web/schema/tokens.sql")),
+    ("SqlSessions", "sessions", include_str!("../../../web/schema/sessions.sql")),
+    ("SqlTokens", "oauth_tokens", include_str!("../../../web/schema/tokens.sql")),
 ];
 
 /// The compiler's answer.

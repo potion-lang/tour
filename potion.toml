@@ -1,0 +1,18 @@
+# The Potion language tour, https://tour.potion-lang.org. See README.md.
+
+[project]
+name = "tour"
+version = "0.1.0"
+
+[application]
+supervisor = "App"
+
+[build]
+no_nif = true
+
+[release]
+# (The container has the same Erlang.)
+include_erlang = false
+
+[dependencies]
+potion_web = { path = "../web" }

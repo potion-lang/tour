@@ -1,0 +1,45 @@
+/// One file of a program as it stands in the editor, for a page that lists
+/// them: `Till.potion`, with its version if it has one.
+///
+/// A program can stand for several files, and several versions of them, with
+/// the lines `// file: Till.potion` and `// version 0.2`. sandbox/src/parts.rs
+/// has the rules, and priv/public/app.js shows each in a tab.
+struct Piece(title: string, text: string) {
+    export function all(program: string): list<Piece> {
+        const lines = String.split(program, "\n");
+        const versions = List.any(lines, l -> Regex.matches(l, VERSION));
+        let version = versions ? "0.1" : "";
+        let file = MAIN;
+        let text: list<string> = [];
+        let out: list<Piece> = [];
+        for (const line in lines) {
+            const next = match ((Regex.captures(line, FILE), Regex.captures(line, VERSION))) {
+                (Ok([name]), _) -> Ok((name, version)),
+                (_, Ok([name])) -> Ok((MAIN, name)),
+                _ -> #none,
+            };
+            const Ok((next_file, next_version)) = next else {
+                text = [line, ...text];
+                continue;
+            };
+            out = add(out, file, version, text);
+            text = [];
+            file = next_file;
+            version = next_version;
+        }
+        return List.reverse(add(out, file, version, text));
+    }
+
+    const MAIN = "main.potion";
+    const FILE = r"^// file: (.*\S)\s*$";
+    const VERSION = r"^// version (\d+(?:\.\d+)+)\s*$";
+
+    /// (Comments alone are no main.potion.)
+    function add(pieces: list<Piece>, file: string, version: string, lines: list<string>): list<Piece> {
+        if (file == MAIN && List.all(lines, l -> Regex.matches(l, r"^\s*(//.*)?$"))) {
+            return pieces;
+        }
+        const text = Regex.replace(String.join(List.reverse(lines), "\n"), r"^\n+|\n+$", "");
+        return [Piece(version == "" ? file : "${file} (${version})", text), ...pieces];
+    }
+}

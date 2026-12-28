@@ -1,0 +1,47 @@
+/// Runs programs with `potion-tour` (the folder `sandbox/`), which compiles
+/// and runs one at a time and lets it do almost nothing else.
+module Sandbox {
+    /// `#show`: only the code that the compiler makes of the program.
+    export type Job = #run | #show;
+
+    /// How long a run waits for a free slot, in milliseconds.
+    const QUEUE = 8000;
+
+    /// What became of the program, as the JSON that the page gets.
+    export function run(runs: server<Runs>, program: string, job: Job): Result<string, #busy> {
+        const Ok(slot) = wait(runs, QUEUE) else {
+            return Error(#busy);
+        };
+        const args = ["run", "${slot}", ...(job == #show ? ["show"] : [])];
+        // (`potion-tour` stops a program much earlier.)
+        const done = Command.run(Settings.sandbox(), args, input: program, timeout: 30_000);
+        const clean = match (done) {
+            Ok(Command.Done(status, _)) -> status == 0 || status == 1,
+            Error(_) -> false,
+        };
+        if (clean) {
+            runs.give_back(slot);
+        } else {
+            runs.give_up(slot);
+        }
+        return match (done) {
+            Ok(Command.Done(0, outcome)) -> Ok(outcome),
+            Ok(Command.Done(_, why)) -> Ok(failed(why)),
+            Error(_) -> Ok(failed("${Settings.sandbox()} did not run or did not end")),
+        };
+    }
+
+    function wait(runs: server<Runs>, left: int): Option<int> {
+        const slot = runs.take();
+        if (slot != #none || left <= 0) {
+            return slot;
+        }
+        sleep(20);
+        return wait(runs, left - 20);
+    }
+
+    function failed(why: string): string {
+        IO.println("a run failed: ${String.trim(why)}");
+        return Json.encode({"error": "the server could not run this program", "output": ""});
+    }
+}
