@@ -252,6 +252,7 @@ lessons = [
     "erlang-and-elixir",
     "erlang-strings",
     "unchecked",
+    "tagged-atoms",
     "from-erlang",
     "pure-functions",
     "pure-data",

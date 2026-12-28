@@ -1,0 +1,1 @@
+=> ("table prices", [("tea", 3)])

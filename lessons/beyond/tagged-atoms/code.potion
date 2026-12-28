@@ -1,0 +1,20 @@
+module Main {
+    type Table = atom<#table>;
+
+    export function main(): (string, list<(string, int)>) {
+        const prices = open();
+        ets.insert(prices, ("tea", 3));
+        return (label(prices), ets.lookup(prices, "tea"));
+    }
+
+    function open(): Table -> ets.new(#prices, [#set, #named_table]);
+
+    // Takes any atom.
+    function label(name: atom): string -> "table ${name}";
+}
+
+extern module ets {
+    unchecked function new(name: atom, options: list<atom>): atom<#table>;
+    unchecked function insert(table: atom<#table>, row: (string, int)): bool;
+    unchecked function lookup(table: atom<#table>, key: string): list<(string, int)>;
+}
