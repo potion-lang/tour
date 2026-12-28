@@ -1,0 +1,24 @@
+struct Euro(cents: int): Html.Renderable {
+    export function render(e: Euro): Html -> html"<b>${e.cents / 100} EUR</b>";
+}
+
+struct Badge(text: string): Html.Renderable {
+    export function render(b: Badge): Html -> html"<i>${b.text}</i>";
+}
+
+struct Offer(name: string, price: Euro): Html.Renderable {
+    export function render(o: Offer): Html {
+        const free = o.price.cents == 0;
+        return html"<li>${o.name}: ${free ? "free" : o.price}</li>";
+    }
+}
+
+module Main {
+    export function main() {
+        const offers = [Offer("Tea", Euro(400)), Offer("Water", Euro(0))];
+        const parts: list<Html.Renderable> = [Badge("New"), Euro(1200)];
+
+        IO.println(Html.to_string(html"<ul>${offers}</ul>"));
+        IO.println(Html.to_string(html"<p>${parts}</p>"));
+    }
+}

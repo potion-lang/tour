@@ -1,0 +1,2 @@
+<ul><li>Tea: <b>4 EUR</b></li><li>Water: free</li></ul>
+<p><i>New</i><b>12 EUR</b></p>

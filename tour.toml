@@ -218,6 +218,7 @@ lessons = [
     "middleware",
     "html",
     "html-attributes",
+    "html-renderable",
     "pages",
     "forms",
     "cookies",
