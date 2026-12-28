@@ -33,6 +33,7 @@ lessons = [
     "with",
     "as-const",
     "rest-types",
+    "any-arguments",
     "pipes",
     "generics",
     "type-arguments",

@@ -1,0 +1,24 @@
+module Main {
+    inline function logged<...A, R>(name: string, f: Fn<...A, R>, ...args: A): R {
+        IO.println("calling ${name}");
+        return f(...args);
+    }
+
+    // Work for later: its arguments are given now.
+    inline function job<...A>(f: Fn<...A, void>, ...args: A): Fn<void> -> () -> f(...args);
+
+    function area(w: float, h: float): float -> w * h;
+    function greet(name: string): string -> "Hello ${name}";
+
+    function mail(to: string, copies: int): void {
+        IO.println("${to}: ${copies}");
+    }
+
+    export function main(): (float, string) {
+        const jobs = [job(mail, "ada", 3), job(mail, "grace", 1)];
+        for (const run in jobs) {
+            run();
+        }
+        return (logged("area", area, 2.0, 3.5), logged("greet", greet, "Ada"));
+    }
+}
