@@ -1,0 +1,2 @@
+name text not null, age bigint not null, email text
+kind text not null, cups bigint not null

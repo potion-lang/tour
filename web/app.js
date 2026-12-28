@@ -76,7 +76,9 @@ function paintCode(code, at, out, inHole, oneLine) {
       continue;
     }
     let kind = comment ? "comment" : atom ? "atom" : number ? "number" : annotation ? "keyword" : null;
-    if (word) kind = KEYWORDS.has(word) || (word === "test" && /^\s*"/.test(code.slice(m.index + 4))) || isProvide(word, code, m.index) || (SIGILS.has(word) && code[m.index + word.length] === '"') ? "keyword" : (TYPES.has(word) && code[m.index - 1] !== ".") || /^[A-Z]/.test(word) ? "type" : null;
+    // (`f.type` is a field.)
+    const field = /(?:^|[^.])\.$/.test(code.slice(Math.max(0, m.index - 2), m.index));
+    if (word) kind = (KEYWORDS.has(word) && !field) || (word === "test" && /^\s*"/.test(code.slice(m.index + 4))) || isProvide(word, code, m.index) || (SIGILS.has(word) && code[m.index + word.length] === '"') ? "keyword" : (TYPES.has(word) && code[m.index - 1] !== ".") || /^[A-Z]/.test(word) ? "type" : null;
     if (kind === null) continue;
     out.append(code.slice(end, m.index), span(`t-${kind}`, text));
     end = m.index + text.length;

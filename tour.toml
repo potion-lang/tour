@@ -108,6 +108,9 @@ lessons = [
     "constraints",
     "several-constraints",
     "iterable",
+    "fields",
+    "field-types",
+    "build-from-fields",
 ]
 
 [[chapter]]

@@ -1,0 +1,31 @@
+interface Table for T {
+    function schema(): list<string> ->
+        [f in fields<T>() -> "${f.name} ${Columns.sql_type(f.type)}"];
+}
+
+struct User(name: string, age: int, email: Option<string>): Table;
+
+struct Tea(kind: string, cups: int): Table;
+
+module Main {
+    export function main() {
+        IO.println(String.join(User.schema(), ", "));
+        IO.println(String.join(Tea.schema(), ", "));
+    }
+}
+
+// file: Columns.potion
+module Columns {
+    export type SqlType = #int | #string | (#Option, SqlType);
+
+    export function sql_type(type: SqlType): string -> match (type) {
+        (#Option, inner) -> column(inner),
+        _ -> "${column(type)} not null",
+    };
+
+    function column(type: SqlType): string -> match (type) {
+        #int -> "bigint",
+        #string -> "text",
+        (#Option, inner) -> column(inner),
+    };
+}

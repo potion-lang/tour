@@ -1,0 +1,31 @@
+interface Table for T {
+    function from_row(row: map<string, unknown>): Result<T, string> ->
+        Ok(T([f in fields<T>() -> Columns.read<f.type>(row, f.name)?]));
+}
+
+struct User(name: string, age: int): Table;
+
+struct Tea(kind: string, cups: int): Table;
+
+module Main {
+    export function main() -> (
+        User.from_row({"name": "Ada", "age": 36}),
+        User.from_row({"name": "Eve", "age": "old"}),
+        Tea.from_row({"kind": "green", "cups": 2}),
+    );
+}
+
+// file: Columns.potion
+module Columns {
+    export function read<A: json>(row: map<string, unknown>, name: string): Result<A, string> ->
+        match (Map.get(row, name)) {
+            Ok(value) -> check<A>(value, name),
+            #none -> Error("no column ${name}"),
+        };
+
+    function check<A: json>(value: unknown, name: string): Result<A, string> ->
+        match (Unknown.to<A>(value)) {
+            Ok(v) -> Ok(v),
+            Error(why) -> Error("${name}: ${why}"),
+        };
+}

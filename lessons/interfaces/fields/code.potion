@@ -1,0 +1,29 @@
+interface Show for T {
+    function show(value: T): string {
+        const parts =
+            [f in fields<T>() -> "${f.name}=${Text.of(f.of(value))}"];
+        return String.join(parts, ", ");
+    }
+
+    function names(): list<string> ->
+        [f in fields<T>() if f.name != "id" -> f.name];
+}
+
+struct User(id: int, name: string, active: bool): Show;
+
+struct Place(id: int, city: string): Show;
+
+module Main {
+    export function main() {
+        IO.println(User(1, "Ada", true).show());
+        IO.println(Place(7, "Lund").show());
+        IO.println(String.join(User.names(), " and "));
+    }
+}
+
+// file: Text.potion
+module Text {
+    export function of(x: int): string -> "${x}";
+    export function of(x: string): string -> x;
+    export function of(x: bool): string -> x ? "yes" : "no";
+}
