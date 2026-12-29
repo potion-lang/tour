@@ -11,7 +11,8 @@ The website is written in Potion, with [potion_web](https://github.com/potion-la
 JavaScript packages. For each run it starts `potion-tour`, a small Rust program
 in `sandbox` that uses the compiler as a library.
 
-`main.erl` and `main.rs`, at the bottom of the page, show the program as `potion build` compiles it.
+`Main.erl` and `Main.rs`, at the bottom of the page, show the program as `potion build` compiles it, with a
+tab for each module.
 The tour itself runs pure functions on the BEAM, so the server needs no Rust.
 
 ## Try it

@@ -36,14 +36,14 @@ module Pages {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>${title} - Potion language tour</title>
         <meta name="description" content="Learn the Potion programming language in your browser: short lessons with code you can change and run.">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="stylesheet" href="/style.css">
-        <script src="/theme.js"></script>
-        <script src="/app.js" defer></script>
+        <link rel="icon" href="${file("favicon.svg")}" type="image/svg+xml">
+        <link rel="stylesheet" href="${file("style.css")}">
+        <script src="${file("theme.js")}"></script>
+        <script src="${file("app.js")}" defer></script>
         </head>
         <body class="${class}">
         <header>
-        <a class="name" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Potion <span>language tour</span></a>
+        <a class="name" href="/"><img src="${file("favicon.svg")}" alt="" width="32" height="32">Potion <span>language tour</span></a>
         <nav><a href="/contents">Contents</a><a href="${SOURCE}">GitHub</a>${theme_button()}</nav>
         </header>
         <main>
@@ -52,6 +52,16 @@ module Pages {
         </body>
         </html>
         """;
+
+    /// The address of a file of `priv/public`, another one after each change:
+    /// browsers and Cloudflare keep such files for hours, and an old app.js
+    /// does not understand a new lesson.
+    function file(name: string): string {
+        const Ok(data) = File.read_bytes(Application.priv(#tour, "public/${name}")) else {
+            raise "priv/public/${name} is missing";
+        };
+        return "/${name}?v=${Bytes.to_hex(Bytes.slice(erlang.md5(data), 0, 6))}";
+    }
 
     /// A moon or a sun; `priv/public/theme.js` handles the click.
     function theme_button(): Html -> html"""<button type="button" id="theme" aria-label="Dark theme" title="Light or dark"><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.8 8.8 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9 9.9 9.9 0 1 0 12.9 12.9.7.7 0 0 0-.9-.9z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>""";
@@ -73,7 +83,7 @@ module Pages {
         </div>
         <pre id="output" role="status" aria-label="Output">${l.output}</pre>
         <pre id="compiled" role="region" aria-label="Compiled code" tabindex="0" hidden></pre>
-        <div class="made"><button type="button" id="show-erlang" aria-expanded="false" aria-controls="compiled">main.erl <span>(compiled)</span></button><button type="button" id="show-rust" aria-expanded="false" aria-controls="compiled">main.rs <span>(compiled)</span></button></div>
+        <div class="made"><button type="button" id="show-erlang" aria-expanded="false" aria-controls="compiled">Main.erl <span>(compiled)</span></button><button type="button" id="show-rust" aria-expanded="false" aria-controls="compiled">Main.rs <span>(compiled)</span></button></div>
         </section>
         """);
 
@@ -114,4 +124,8 @@ module Pages {
             </section>
             """;
     }
+}
+
+extern module erlang {
+    function md5(data: bytes): bytes;
 }

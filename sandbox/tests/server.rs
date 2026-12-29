@@ -239,6 +239,10 @@ fn serves_pages_and_limits_requests() {
     for path in ["/", "/basics/hello-world", "/contents", "/everything", "/app.js", "/theme.js", "/health"] {
         assert_eq!(s.get(path).0, 200, "{path}");
     }
+    // Its files have another address after each change (caches keep them).
+    let page = s.get("/").1;
+    let script = page.split('"').find(|part| part.starts_with("/app.js?v=")).unwrap();
+    assert_eq!(s.get(script).0, 200);
     for path in ["/nope", "/../potion.toml", "/lessons", "/web/app.js"] {
         assert_eq!(s.get(path).0, 404, "{path}");
     }

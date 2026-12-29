@@ -1,6 +1,6 @@
 # Data in pure functions
 
-Pure functions take more than numbers: strings, lists, tuples, structs, `match`, `?` and JSON all become Rust. Each type gets a Rust type of its own, as `main.rs` at the bottom shows.
+Pure functions take more than numbers: strings, lists, tuples, structs, `match`, `?` and JSON all become Rust. Each type gets a Rust type of its own, as `Main.rs` at the bottom shows.
 
 A whole module can be pure, with `pure module`. Maps do not work in pure functions yet, and the compiler says so.
 

@@ -97,9 +97,10 @@ button:hover { border-color: var(--link); }
 .editor { position: relative; overflow: hidden; }
 /* The compiled code: a thin bar at the bottom, which opens a panel. */
 #compiled { height: 38dvh; min-width: 0; margin: 0; padding: 0.9rem 1rem; overflow: auto; border-radius: 0; border-top: 1px solid var(--line); background: none; }
-.made { display: flex; border-top: 1px solid var(--line); }
+.made { display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
 .made button { min-height: 1.9rem; padding: 0 0.7rem; border: 0; border-top: 2px solid transparent; border-radius: 0; color: var(--quiet); font: 0.78rem var(--mono); }
-.made button:first-child { padding-left: 1rem; }
+.made > :first-child { padding-left: 1rem; }
+.made .label { color: var(--quiet); font: 0.78rem var(--mono); }
 .made button:hover { color: var(--ink); }
 .made [aria-expanded="true"] { border-top-color: var(--link); color: var(--ink); }
 .made button:focus-visible { outline-offset: -3px; }

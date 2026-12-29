@@ -163,7 +163,7 @@ for (const code of document.querySelectorAll("code.language-potion")) {
 }
 
 // The program: its files, each with its text and what stands above it.
-// The same lines as in src/parts.rs start one.
+// The same lines as in sandbox/src/parts.rs start one.
 const MAIN = "main.potion";
 const FILE = /^\/\/ file: ((?:[A-Za-z0-9][\w.-]*\/)*[A-Za-z0-9][\w.-]*\.(?:potion|sql|txt|json)|(?:[A-Za-z0-9][\w.-]*\/)+potion\.toml)\s*$/;
 const VERSION = /^\/\/ version (\d+(?:\.\d+)+)\s*$/;
@@ -349,17 +349,49 @@ function lesson(first) {
     return null;
   }
 
-  // At the bottom: what the compiler makes of the program.
+  // At the bottom: what the compiler makes of the program, each module in a
+  // tab of its own. Which there are is known once it is compiled.
   const compiled = document.getElementById("compiled");
-  const kinds = [document.getElementById("show-erlang"), document.getElementById("show-rust")];
-  let kind = null;
+  const bar = document.querySelector(".made");
+  const NO_RUST = "// This program has no pure functions. Only those are compiled to Rust;\n// all the rest becomes Erlang.";
+  const ERLANG_FILE = { ending: "erl", tokens: ERLANG, starts: /^-module\('?(?:Potion\.)?([^')]+)'?\)\./gm };
+  const RUST_FILE = { ending: "rs", tokens: RUST, starts: /^\/\/ The pure functions of `(.+)`\./gm };
+  let modules = [{ kind: ERLANG_FILE, name: "Main" }, { kind: RUST_FILE, name: "Main" }];
+  // The open one, or null.
+  let shownModule = null;
   // The last answer, and the program it is for.
   let made = { for: null, answer: null };
 
+  // (`starts` finds where each module begins, and its name. `Main@nif...`
+  // only loads the Rust of `Main`, and is shown below it.)
+  function modulesOf(kind, text) {
+    const found = [...text.matchAll(kind.starts)].filter((m) => !m[1].includes("@nif"));
+    return found.map((m, n) => ({ kind, name: m[1], text: text.slice(m.index, found[n + 1]?.index).trimEnd() }));
+  }
+  function drawBar() {
+    const focused = bar.contains(document.activeElement);
+    const several = modules.length > 2;
+    bar.replaceChildren(...(several ? [span("label", "compiled:")] : []));
+    for (const m of modules) {
+      const open = m === shownModule;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-expanded", open);
+      button.setAttribute("aria-controls", "compiled");
+      button.append(`${m.name}.${m.kind.ending}`, ...(several ? [] : [" ", span("", "(compiled)")]));
+      button.addEventListener("click", () => {
+        shownModule = open ? null : m;
+        drawBar();
+        showCompiled();
+      });
+      bar.append(button);
+      if (open && focused) button.focus();
+    }
+    compiled.hidden = shownModule === null;
+  }
+
   async function showCompiled() {
-    for (const k of kinds) k.setAttribute("aria-expanded", k === kind);
-    compiled.hidden = kind === null;
-    if (kind === null) return;
+    if (shownModule === null) return;
     const sent = program();
     if (made.for !== sent) {
       made = { for: sent, answer: null };
@@ -371,27 +403,28 @@ function lesson(first) {
       });
       if (!answer || made.for !== sent) return;
       made.answer = answer;
+      if (answer.erlang) {
+        const rust = answer.rust ? modulesOf(RUST_FILE, answer.rust) : [{ kind: RUST_FILE, name: "Main", text: NO_RUST }];
+        modules = [...modulesOf(ERLANG_FILE, answer.erlang), ...rust];
+        // The module that was open, or the first one of its language.
+        const was = shownModule;
+        const same = modules.filter((m) => was && m.kind === was.kind);
+        shownModule = same.find((m) => m.name === was.name) ?? same[0] ?? null;
+        drawBar();
+      }
     }
     const a = made.answer;
-    if (!a || kind === null) return;
+    if (!a || shownModule === null) return;
     compiled.scrollTo(0, 0);
     if (a.compile_error) {
       compiled.replaceChildren(span("is-error", `error ${place(a.compile_error)}: ${a.compile_error.message}`));
     } else if (a.error) {
       compiled.replaceChildren(span("is-error", a.error));
-    } else if (kind === kinds[0]) {
-      compiled.replaceChildren(paintCompiled(a.erlang, ERLANG));
     } else {
-      const none = "// This program has no pure functions. Only those are compiled to Rust;\n// all the rest becomes Erlang.";
-      compiled.replaceChildren(paintCompiled(a.rust ?? none, RUST));
+      compiled.replaceChildren(paintCompiled(shownModule.text, shownModule.kind.tokens));
     }
   }
-  for (const k of kinds) {
-    k.addEventListener("click", () => {
-      kind = kind === k ? null : k;
-      showCompiled();
-    });
-  }
+  drawBar();
 
   async function start() {
     if (run.disabled) return;
@@ -411,7 +444,7 @@ function lesson(first) {
     }
     run.disabled = false;
     output.classList.remove("running");
-    if (kind) showCompiled();
+    showCompiled();
   }
 
   // (execCommand keeps the browser's undo.)
@@ -444,7 +477,7 @@ function lesson(first) {
     } catch {}
     load(original);
     output.textContent = shown;
-    if (kind) showCompiled();
+    showCompiled();
     open.area.focus();
   });
 
