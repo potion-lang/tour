@@ -2,12 +2,23 @@
 /// program at a time, with a user of its own.
 ///
 /// `now` has the runs of each address that go on or wait, and `left` how many
-/// each may still start, and when that was counted.
-server Runs(free: list<int>, slots: int = 0, now: map<string, int> = {}, left: map<string, (float, int)> = {}) {
+/// each may still start, and when that was counted. `line` has the tickets that
+/// wait for a slot, and when each last asked.
+server Runs(
+    free: list<int>,
+    slots: int = 0,
+    now: map<string, int> = {},
+    left: map<string, (float, int)> = {},
+    last: int = 0,
+    line: map<int, int> = {}
+) {
     /// Runs an address may start in a row; one more comes back every `REFILL`
     /// milliseconds.
     const BURST = 20.0;
     const REFILL = 2000.0;
+    /// A ticket that did not ask for so many milliseconds holds up nobody: its
+    /// request has ended.
+    const GONE = 1000;
 
     function init(state: Runs): Runs -> {...state, slots: List.length(state.free)};
 
@@ -36,11 +47,23 @@ server Runs(free: list<int>, slots: int = 0, now: map<string, int> = {}, left: m
         return {...state, now: running > 1 ? {...state.now, [address]: running - 1} : Map.remove(state.now, address)};
     }
 
-    /// A slot that nobody uses, until `give_back`.
-    export call take(state: Runs): (Option<int>, Runs) -> match (state.free) {
-        [slot, ...free] -> (Ok(slot), {...state, free: free}),
-        [] -> (#none, state),
-    };
+    /// A ticket for a slot. The lowest ones are served first.
+    export call line_up(state: Runs): (int, Runs) -> (state.last + 1, {...state, last: state.last + 1});
+
+    /// A slot that nobody uses, until `give_back`, when it is the ticket's turn.
+    /// Until then the ticket has to ask again and again.
+    export call take(state: Runs, ticket: int): (Option<int>, Runs) {
+        const time = erlang.monotonic_time(#millisecond);
+        const line = Map.filter(state.line, (t, asked) -> t != ticket && time - asked < GONE);
+        const before = [t in Map.keys(line) if t < ticket -> t];
+        return match (List.drop(state.free, List.length(before))) {
+            [slot, ..._] -> (Ok(slot), {...state, line: line, free: List.filter(state.free, s -> s != slot)}),
+            [] -> (#none, {...state, line: {...line, [ticket]: time}}),
+        };
+    }
+
+    /// The ticket waits no longer.
+    export cast leave_line(state: Runs, ticket: int): Runs -> {...state, line: Map.remove(state.line, ticket)};
 
     export cast give_back(state: Runs, slot: int): Runs -> {...state, free: [...state.free, slot]};
 

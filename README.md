@@ -31,7 +31,7 @@ newer, Elixir, `potion`, and clones of [potion](https://github.com/potion-langua
 next to this repository. Then:
 
 ```bash
-(cd sandbox && cargo run --release -- prepare)   # once per change to the compiler or its library
+(cd sandbox && cargo run --release -- prepare)   # once per change to the compiler, its library or the web package
 potion start
 ```
 

@@ -404,6 +404,23 @@ fn leaves_slots_to_others() {
 
 /// A run can start Erlang again: the memory of all its processes counts.
 #[test]
+fn serves_waiting_runs_in_order() {
+    let s = Server::start(1);
+    let ended = std::sync::Mutex::new(Vec::new());
+    let (s, ended_in) = (&s, &ended);
+    std::thread::scope(|t| {
+        for n in 0..8 {
+            t.spawn(move || {
+                assert_eq!(s.post(&format!("10.5.0.{n}"), "module Main {\n    export function main(): int -> 1;\n}\n").0, 200);
+                ended_in.lock().unwrap().push(n);
+            });
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    });
+    assert_eq!(*ended.lock().unwrap(), (0..8).collect::<Vec<_>>());
+}
+
+#[test]
 fn counts_the_memory_of_children() {
     let s = Server::start(2);
     let v = s.run(

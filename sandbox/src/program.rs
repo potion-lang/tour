@@ -23,6 +23,19 @@ const PRIV: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/priv.rs"));
 pub fn priv_folder(ebin: &Path) -> PathBuf {
     ebin.parent().unwrap_or(ebin).join("packages/potion_web/priv")
 }
+/// The modules of the package that `prepare` compiled, in the folder with the
+/// lib's: a line for each, see `known`.
+const COMPILED: &str = "web.modules";
+
+/// A module as `prepare` writes it into `COMPILED`: the same line means the
+/// same code, whatever the program around it is.
+fn known(o: &potion::CompileOutput) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::hash::DefaultHasher::new();
+    o.forms.hash(&mut hasher);
+    format!("{:016x} {} {}", hasher.finish(), o.forms.len(), o.module)
+}
+
 /// The package's own schema: who uses each table, its name and its text.
 const WEB_SCHEMAS: &[(&str, &str, &str)] = &[
     ("SqlSessions", "sessions", include_str!("../../../web/schema/sessions.sql")),
@@ -114,6 +127,8 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
         versions.drain(..versions.len() - 1);
     }
     let work = work_folder(&home)?;
+    let web = std::fs::read_to_string(ebin.join(COMPILED)).unwrap_or_default();
+    let web: std::collections::HashSet<&str> = web.lines().collect();
     let mut compiled = Compiled::default();
     let mut plans = Vec::new();
     let last = versions.len() - 1;
@@ -128,8 +143,12 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
         let own = |o: &&potion::CompileOutput| !o.lib && !o.extern_only && (o.kind != "runtime" || potion::provide::is_block(&o.module));
         let forms = work.join(n.to_string());
         std::fs::create_dir(&forms).map_err(|e| e.to_string())?;
-        // (The web package runs along, but is not shown.)
-        let shown = |o: &&potion::CompileOutput| own(o) && (job == Job::Run || !o.module.starts_with("Web."));
+        // (The web package runs along, but is not shown. Its modules are in
+        // `ebin`; one that is not as it was there, because the program has a
+        // module of that name, is compiled and wins.)
+        let shown = |o: &&potion::CompileOutput| {
+            own(o) && (!o.module.starts_with("Web.") || job == Job::Run && !web.contains(known(o).as_str()))
+        };
         let files = write_forms(outputs.iter().filter(shown), &forms)?;
         if job == Job::Show {
             let rust: Vec<String> = outputs.iter().filter(own).filter_map(|o| Some(own_rust(&o.module, o.rust.as_ref()?))).collect();
@@ -330,8 +349,18 @@ fn become_erlang(erlexec: &Path, ebin: &Path, work: &Path, text: String, compile
 /// come with the lib.
 const RUNTIME: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/runtime.rs"));
 
-/// `potion-tour prepare <ebin>`: compiles the lib, the run-time modules and
-/// tour_run.erl, once, when the server is built.
+/// The web package's modules, as a run compiles them.
+fn web_modules(work: &Path) -> Result<Vec<potion::CompileOutput>, String> {
+    // (With the names of `WEB_SCHEMAS`, so that nothing is left out.)
+    let names: Vec<&str> = WEB_SCHEMAS.iter().map(|(name, _, _)| *name).collect();
+    let program = format!("use Web;\n\n// {}\nmodule Main {{\n    export function main() {{ }}\n}}\n", names.join(" "));
+    let version = Version { files: vec![(parts::MAIN.into(), program)], ..Default::default() };
+    let outputs = compile(&version, &work.join("web"), Job::Run).map_err(|e| e.render())?;
+    Ok(outputs.into_iter().filter(|o| !o.lib && !o.extern_only && o.kind != "runtime" && o.module.starts_with("Web.")).collect())
+}
+
+/// `potion-tour prepare <ebin>`: compiles the lib, the web package, the
+/// run-time modules and tour_run.erl, once, when the server is built.
 pub fn prepare(ebin: &Path) -> Result<(), String> {
     let io = |e: std::io::Error| format!("{}: {e}", ebin.display());
     std::fs::create_dir_all(ebin).map_err(io)?;
@@ -343,6 +372,12 @@ pub fn prepare(ebin: &Path) -> Result<(), String> {
     for o in outputs.iter().filter(|o| o.lib && !o.forms.is_empty()) {
         files.push(potion::write_forms(o, &work).map_err(io)?);
     }
+    let mut web = String::new();
+    for o in web_modules(&work)? {
+        files.push(potion::write_forms(&o, &work).map_err(io)?);
+        web += &format!("{}\n", known(&o));
+    }
+    std::fs::write(ebin.join(COMPILED), web).map_err(io)?;
     for (module, forms) in RUNTIME {
         let file = work.join(format!("{module}.abstr"));
         std::fs::write(&file, forms).map_err(io)?;

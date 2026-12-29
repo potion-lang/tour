@@ -9,7 +9,7 @@ module Sandbox {
 
     /// What became of the program, as the JSON that the page gets.
     export function run(runs: server<Runs>, program: string, job: Job): Result<string, #busy> {
-        const Ok(slot) = wait(runs, QUEUE) else {
+        const Ok(slot) = wait(runs, runs.line_up(), QUEUE) else {
             return Error(#busy);
         };
         const args = ["run", "${slot}", ...(job == #show ? ["show"] : [])];
@@ -41,13 +41,17 @@ module Sandbox {
         }
     }
 
-    function wait(runs: server<Runs>, left: int): Option<int> {
-        const slot = runs.take();
-        if (slot != #none || left <= 0) {
+    function wait(runs: server<Runs>, ticket: int, left: int): Option<int> {
+        const slot = runs.take(ticket);
+        if (slot != #none) {
             return slot;
         }
+        if (left <= 0) {
+            runs.leave_line(ticket);
+            return #none;
+        }
         sleep(20);
-        return wait(runs, left - 20);
+        return wait(runs, ticket, left - 20);
     }
 
     function failed(why: string): string {
