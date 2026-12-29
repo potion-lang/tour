@@ -129,6 +129,7 @@ fn files(home: &Path, erlang: &Path, ebin: &Path) -> Result<(), String> {
     }
     allow(erlang, run)?;
     allow(ebin, read)?;
+    allow(&crate::program::priv_folder(ebin), read)?;
     for file in ["/etc/ld.so.cache", "/etc/localtime", "/usr/share/zoneinfo", "/dev/urandom", "/sys/devices/system/cpu"] {
         allow(Path::new(file), read)?;
     }

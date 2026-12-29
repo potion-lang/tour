@@ -1,0 +1,4 @@
+<h1>Cups</h1><div live-page><!--[10p03l--><p><!--[-->0<!--]--></p>
+<button live-tag live-click="">+1</button>
+<button live-tag live-click="">+15</button><!--]--></div>
+=> Counter(count: 16)

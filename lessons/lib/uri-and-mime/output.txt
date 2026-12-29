@@ -1,0 +1,7 @@
+tea%20%26%20cake
+/search?q=green+tea&page=2
+size is s
+size is m
+image/jpeg
+application/octet-stream
+=> [(#ok, "tea & cake"), #none]

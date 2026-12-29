@@ -1,0 +1,2 @@
+<div live-page><ul><li>Tea <button live-click="">Remove</button></li><li>Cake <button live-click="">Remove</button></li></ul></div>
+=> Row(order: Order(id: 1, name: "Green tea"), asked: true)

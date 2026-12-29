@@ -105,6 +105,7 @@ lessons = [
     "interfaces",
     "matching-interfaces",
     "generic-interfaces",
+    "interface-parents",
     "constraints",
     "several-constraints",
     "iterable",
@@ -136,6 +137,7 @@ lessons = [
     "dates",
     "files",
     "commands",
+    "uri-and-mime",
     "bytes",
     "binary-formats",
 ]
@@ -234,6 +236,8 @@ lessons = [
     "api-keys",
     "oauth",
     "web-sockets",
+    "live-pages",
+    "live-parts",
 ]
 
 [[chapter]]

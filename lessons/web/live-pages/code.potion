@@ -1,0 +1,28 @@
+use Web;
+
+struct Counter(count: int = 0): Live {
+    export function add(c: Counter, by: int): Counter -> {...c, count: c.count + by};
+
+    export function render(c: Counter): Html -> html"""
+        <p>${c.count}</p>
+        <button live-click=${c.on(Counter.add.with(1))}>+1</button>
+        <button live-click=${c.on(Counter.add.with(15))}>+15</button>
+        """;
+}
+
+struct Pages(title: string) {
+    @Http.get("/counter")
+    export function counter(p: Pages, req: Request): Http.Reply ->
+        Http.live(req, Counter(), body -> html"<h1>${p.title}</h1>${body}");
+}
+
+module Main {
+    export function main(): Counter {
+        const site = Router.of([Pages("Cups")]);
+        const page = Http.response(site(Request("GET", ["counter"], {}, {}, "")));
+        // (The last line is the script's address.)
+        IO.println(Regex.replace(page.body, r"<script.*", ""));
+
+        return Counter().add(15).add(1);
+    }
+}
