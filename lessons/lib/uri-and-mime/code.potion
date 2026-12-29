@@ -1,0 +1,17 @@
+module Main {
+    export function main(): list<Option<string>> {
+        IO.println(URI.encode("tea & cake"));
+
+        const query = URI.encode_query([("q", "green tea"), ("page", "2")]);
+        IO.println("/search?${query}");
+        for (const (name, value) in URI.decode_query("size=s&size=m") ?? []) {
+            IO.println("${name} is ${value}");
+        }
+
+        IO.println(MIME.from_path("photos/Tea.JPG"));
+        IO.println(MIME.from_path("notes.unknown"));
+
+        const good: Option<string> = URI.decode("tea%20%26%20cake");
+        return [good, URI.decode("100%")];
+    }
+}

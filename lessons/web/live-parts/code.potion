@@ -1,0 +1,38 @@
+use Web;
+
+struct Order(id: int, name: string);
+
+struct Row(order: Order, asked: bool = false): Live {
+    export function key(r: Row): unknown -> r.order.id;
+    export function update(r: Row, new: Row): Row -> {...r, order: new.order};
+
+    export function ask(r: Row): Row -> {...r, asked: true};
+
+    export function render(r: Row): Html -> html"""
+        <li>${r.order.name} <button live-click=${r.on(Row.ask)}>${r.asked ? "Sure?" : "Remove"}</button></li>
+        """;
+}
+
+struct Orders(changes: Topic<string, list<Order>>, orders: list<Order>): Live {
+    export function init(o: Orders): Orders -> o.listen(o.changes, "orders", Orders.changed);
+    export function changed(o: Orders, orders: list<Order>): Orders -> {...o, orders: orders};
+
+    export function render(o: Orders): Html -> html"<ul>${[order in o.orders -> Row(order)]}</ul>";
+}
+
+supervisor App {
+    Topic<string, list<Order>>() as Changes;
+}
+
+module Main {
+    export function main(): Row {
+        App.start();
+        const page = Orders(App.Changes, [Order(1, "Tea"), Order(2, "Cake")]);
+        const reply = Http.live(Request("GET", [], {}, {}, ""), page, body -> body);
+        IO.println(Regex.replace(reply.body, r"<!--.*?-->| live-tag|<script.*", ""));
+
+        // What a click and a changed order do to a row.
+        const row = Row(Order(1, "Tea")).ask();
+        return row.update(Row(Order(1, "Green tea")));
+    }
+}

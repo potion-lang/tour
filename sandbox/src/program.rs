@@ -15,6 +15,14 @@ use std::path::{Path, PathBuf};
 const PROJECT: &str = potion::project::FILE;
 /// The package that a program with `use Web;` gets.
 const WEB: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/web.rs"));
+/// Its `priv` folder, which `prepare` writes to `priv_folder`.
+const PRIV: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/priv.rs"));
+
+/// Where `Application.priv(#potion_web)` looks: beside the modules, as in a
+/// release.
+pub fn priv_folder(ebin: &Path) -> PathBuf {
+    ebin.parent().unwrap_or(ebin).join("packages/potion_web/priv")
+}
 /// The package's own schema: who uses each table, its name and its text.
 const WEB_SCHEMAS: &[(&str, &str, &str)] = &[
     ("SqlSessions", "sessions", include_str!("../../../web/schema/sessions.sql")),
@@ -346,6 +354,11 @@ pub fn prepare(ebin: &Path) -> Result<(), String> {
     let done = std::process::Command::new(erlang().join("bin/erlc")).arg("-W0").arg("-o").arg(ebin).args(&files).status().map_err(|e| format!("erlc: {e}"))?;
     if !done.success() {
         return Err("erlc failed".into());
+    }
+    let files = priv_folder(ebin);
+    std::fs::create_dir_all(&files).map_err(io)?;
+    for (name, text) in PRIV {
+        std::fs::write(files.join(name), text).map_err(io)?;
     }
     std::fs::remove_dir_all(&work).map_err(io)
 }

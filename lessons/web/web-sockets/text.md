@@ -6,4 +6,6 @@ A WebSocket stays open, so the server can send to the page at any time. Each con
 
 `Text` and `Binary` go as they are, without JSON: `Http.socket<Say | Binary, Said>`.
 
+A connection's server ends with it. With `keep: true` it stays, so that the browser can come back to it: `Http.live`, in the next lesson, is made that way.
+
 There is no browser here, so `main` plays the page: it gives the server a `Client` of its own process and receives what a browser would get.

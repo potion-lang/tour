@@ -8,9 +8,9 @@ An `extern module` block declares the functions you need. The compiler believes 
 
 ```potion
 extern elixir module URI {
-    struct URI(scheme: string | #nil, host: string | #nil);
-    function parse(text: string): URI;
+    struct ExURI(scheme: string | #nil, host: string | #nil);
+    function parse(text: string): ExURI;
 }
 ```
 
-Then `URI.parse(text).host` has a type, as with your own structs.
+Then `URI.parse(text).host` has a type, as with your own structs. (The struct is not called `URI` here, since the built-in library has a `URI` already.)

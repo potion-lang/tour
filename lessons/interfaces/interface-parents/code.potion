@@ -1,0 +1,28 @@
+interface Named for T {
+    function name(t: T): string;
+}
+
+interface Card for T: Named, Html.Renderable {
+    function price(c: T): int;
+    function label(c: T): string -> "${c.name()} for ${c.price()}";
+}
+
+struct Tea(kind: string): Card {
+    export function name(t: Tea): string -> "${t.kind} tea";
+    export function price(t: Tea): int -> 4;
+    export function render(t: Tea): Html -> html"<li>${t.label()}</li>";
+}
+
+struct Guest(first: string): Named {
+    export function name(g: Guest): string -> g.first;
+}
+
+module Main {
+    function names(all: list<Named>): string -> String.join(List.map(all, Named.name), ", ");
+
+    export function main() {
+        const tea = Tea("green");
+        IO.println(names([tea, Guest("Ada")]));
+        IO.println(Html.to_string(html"<ul>${tea}</ul>"));
+    }
+}

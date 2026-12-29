@@ -32,4 +32,9 @@ fn main() {
         list += &format!("    ({:?}, include_str!({:?})),\n", format!("Web/{}", file.strip_prefix(&web).unwrap().display()), file);
     }
     std::fs::write(Path::new(&out).join("web.rs"), list + "]\n").unwrap();
+
+    // The files that go with it: the script of live pages.
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/priv/potion-live.js");
+    println!("cargo::rerun-if-changed={}", script.display());
+    std::fs::write(Path::new(&out).join("priv.rs"), format!("&[(\"potion-live.js\", include_str!({script:?}))]\n")).unwrap();
 }
