@@ -155,6 +155,8 @@ const SQL =
   /(?<comment>--[^\n]*)|(?<string>'(?:''|[^'])*')|(?<number>\b\d+(?:\.\d+)?)|(?<keyword>\b(?:add|alter|as|check|column|create|default|foreign|index|key|not|null|on|primary|references|table|type|unique)\b)|(?<type>\b(?:bigint|boolean|bytea|date|float8|int|integer|jsonb?|numeric|real|smallint|text|timestamptz|uuid|varchar)\b)|\w+/gi;
 const TOML =
   /(?<comment>#[^\n]*)|(?<string>"(?:\\.|[^"\\\n])*")|(?<keyword>^\[[^\]\n]*\])|(?<number>\b\d+(?:\.\d+)?)|(?<type>\b(?:true|false)\b)|\w+/gm;
+const JSON_FILE = /(?<string>"(?:\\.|[^"\\\n])*")|(?<number>-?\b\d+(?:\.\d+)?)|(?<type>\b(?:true|false|null)\b)|\w+/g;
+const TEXT = /(?<string>(?!))|\w+/g; // (no colours)
 
 for (const code of document.querySelectorAll("code.language-potion")) {
   code.replaceChildren(paint(code.textContent));
@@ -163,7 +165,7 @@ for (const code of document.querySelectorAll("code.language-potion")) {
 // The program: its files, each with its text and what stands above it.
 // The same lines as in src/parts.rs start one.
 const MAIN = "main.potion";
-const FILE = /^\/\/ file: ((?:[A-Za-z0-9][\w.-]*\/)*[A-Za-z0-9][\w.-]*\.(?:potion|sql)|(?:[A-Za-z0-9][\w.-]*\/)+potion\.toml)\s*$/;
+const FILE = /^\/\/ file: ((?:[A-Za-z0-9][\w.-]*\/)*[A-Za-z0-9][\w.-]*\.(?:potion|sql|txt|json)|(?:[A-Za-z0-9][\w.-]*\/)+potion\.toml)\s*$/;
 const VERSION = /^\/\/ version (\d+(?:\.\d+)+)\s*$/;
 
 function split(program) {
@@ -276,7 +278,7 @@ function lesson(first) {
   }
 
   function draw(f) {
-    const tokens = f.file.endsWith(".sql") ? SQL : f.file.endsWith(".toml") ? TOML : null;
+    const tokens = f.file.endsWith(".sql") ? SQL : f.file.endsWith(".toml") ? TOML : f.file.endsWith(".json") ? JSON_FILE : f.file.endsWith(".txt") ? TEXT : null;
     const colour = tokens ? (code) => paintCompiled(code, tokens) : paint;
     const lines = document.createDocumentFragment();
     if (wrong.file === f) {

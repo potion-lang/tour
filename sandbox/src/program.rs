@@ -104,6 +104,8 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
     }
     // The compiler asks it about regex literals.
     std::env::set_var("ERL", &erlexec);
+    // (And to run the code of `@validates` and `@embed`: small, as below.)
+    std::env::set_var("ERL_FLAGS", "+S 1:1 +SDcpu 1:1 +SDio 1 +A 1 +P 65536 +Q 1024 +t 262144 +JMsingle true");
 
     let wrong = |error: Finding| {
         answer(&Compiled { error: Some(error), ..Default::default() });
@@ -245,7 +247,8 @@ fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::Compi
     };
     let mut written = Vec::new();
     let in_packages = version.files.iter().filter(|(f, _)| packages.iter().any(|(_, folder)| f.starts_with(folder)));
-    for (f, text) in sources.iter().chain(in_packages) {
+    let embedded = version.files.iter().filter(|(f, _)| parts::is_embedded(&f.to_string_lossy()));
+    for (f, text) in sources.iter().chain(in_packages).chain(embedded) {
         let path = home.join(f);
         let _ = std::fs::create_dir_all(path.parent().unwrap());
         let _ = std::fs::write(&path, text);
@@ -333,6 +336,7 @@ fn become_erlang(erlexec: &Path, ebin: &Path, work: &Path, text: String, compile
     use std::os::unix::process::CommandExt;
     let error = std::process::Command::new(erlexec)
         .env_remove("ERL")
+        .env_remove("ERL_FLAGS")
         // One scheduler of each kind, no input, small tables. (`+JMsingle`:
         // machine code without a memory file, which the file size limit stops.)
         .args(["-noshell", "-noinput", "+S", "1:1", "+SDcpu", "1:1", "+SDio", "1", "+A", "1", "+P", "65536", "+Q", "1024", "+t", "262144"])

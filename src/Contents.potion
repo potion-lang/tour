@@ -148,6 +148,8 @@ module Contents {
             "deprecated",
             "projects",
             "prompt",
+            "embedded-files",
+            "embedded-json",
             "packages",
             "provide-packages",
         ]),

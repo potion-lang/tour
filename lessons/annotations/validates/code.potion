@@ -1,7 +1,7 @@
 struct Meeting(
     @Hours.from(9) @Hours.to(17) start: int,
     @Hours.from(10) end: int,
-    room: string,
+    @Hours.days("Mon Thu") room: string,
 );
 
 module Main {
@@ -25,4 +25,17 @@ module Hours {
     @validates(from, to)
     pure function in_order(first: int, last: int): Result<void, string> ->
         first > last ? Error("no hour is from ${first} to ${last}") : Ok();
+
+    @annotation<Field>
+    export function days(names: string): string -> names;
+
+    @validates(days)
+    pure function known(names: string): Result<void, string> {
+        for (const name in String.split(names, " ")) {
+            if (!List.contains(["Mon", "Tue", "Wed", "Thu", "Fri"], name)) {
+                return Error("`${name}` is no day at work");
+            }
+        }
+        return Ok();
+    }
 }

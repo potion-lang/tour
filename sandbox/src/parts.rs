@@ -52,7 +52,7 @@ pub fn split(source: &str) -> Result<Vec<Version>, Finding> {
         match marker(line) {
         Some(Marker::File(name)) => {
             if !is_file_name(name) {
-                return wrong("a file here is named like `Shop/Till.potion` or `schema.sql`");
+                return wrong("a file here is named like `Shop/Till.potion`, `schema.sql`, `welcome.txt` or `plans.json`");
             }
             put(&mut versions, &file, text(start, n));
             (file, start) = (name.to_string(), n + 1);
@@ -103,8 +103,13 @@ fn is_empty(text: &str) -> bool {
 
 fn is_file_name(name: &str) -> bool {
     name.len() <= 80
-        && (name.ends_with(".potion") || name.ends_with(".sql") || name.ends_with("/potion.toml"))
+        && (name.ends_with(".potion") || name.ends_with(".sql") || name.ends_with("/potion.toml") || is_embedded(name))
         && name.split('/').all(|p| p.starts_with(|c: char| c.is_ascii_alphanumeric()) && p.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)))
+}
+
+/// A file that is there for `@embed`: `plans.json`, `welcome.txt`.
+pub fn is_embedded(name: &str) -> bool {
+    name.ends_with(".json") || name.ends_with(".txt")
 }
 
 fn is_version(v: &str) -> bool {
@@ -138,6 +143,7 @@ mod tests {
         // Ordinary comments.
         assert_eq!(shown("// version two\n  // file: x\na").len(), 1);
         assert_eq!(shown("a\n// file: kargo/potion.toml\nb")[0].1[1], file("kargo/potion.toml", "b\n"));
+        assert_eq!(shown("a\n// file: plans.json\n[]")[0].1[1], file("plans.json", "[]\n"));
         for bad in ["potion.toml", "kargo/Cargo.toml", "../a.potion", "/a.potion", "a.erl", "a//b.potion", ".a.potion"] {
             assert_eq!(split(&format!("x\n// file: {bad}\n")).unwrap_err().line, 2);
         }

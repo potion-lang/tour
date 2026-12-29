@@ -1,0 +1,18 @@
+struct Plan(name: string, @Json.min(0) price: float, seats: int = 1);
+
+module Main {
+    @embed("plans.json")
+    const PLANS: list<Plan>;
+
+    export function main() {
+        for (const plan in PLANS) {
+            IO.println("${plan.name}: ${plan.price} for ${plan.seats}");
+        }
+    }
+}
+
+// file: plans.json
+[
+    {"name": "Free", "price": 0},
+    {"name": "Team", "price": 12.5, "seats": 10}
+]

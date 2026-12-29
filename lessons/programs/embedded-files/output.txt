@@ -1,0 +1,5 @@
+--
+Hello from a file.
+It is part of the program now.
+--
+50 characters

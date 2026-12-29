@@ -1,0 +1,15 @@
+module Main {
+    @embed("welcome.txt")
+    const WELCOME: string;
+
+    const LINES = "--\n${WELCOME}--";
+
+    export function main() {
+        IO.println(LINES);
+        IO.println("${String.length(WELCOME)} characters");
+    }
+}
+
+// file: welcome.txt
+Hello from a file.
+It is part of the program now.
