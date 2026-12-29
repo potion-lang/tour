@@ -129,6 +129,7 @@ module Contents {
             "servers",
             "typed-handlers",
             "later-replies",
+            "generic-servers",
             "timers",
             "cancelling",
             "supervisors",

@@ -1,0 +1,28 @@
+struct User(name: string);
+
+server Cache<K, V>(items: map<K, V> = {}) {
+    export call get(state: Cache<K, V>, key: K): Option<V> -> Map.get(state.items, key);
+
+    export cast put(state: Cache<K, V>, key: K, value: V): Cache<K, V> {
+        state.items = {...state.items, [key]: value};
+        return state;
+    }
+}
+
+supervisor App {
+    Cache<int, User>() as Users;
+    Cache<string, int>() as Counts;
+}
+
+module Main {
+    export function main(): (Option<User>, Option<int>, Option<float>) {
+        App.start();
+        App.Users.put(1, User("Ada"));
+        App.Counts.put("tea", 3);
+
+        const prices = Cache.start<string, float>();
+        prices.put("tea", 2.5);
+
+        return (App.Users.get(1), App.Counts.get("tea"), prices.get("tea"));
+    }
+}
