@@ -1,0 +1,3 @@
+{"customer":"ada@example.com","total":"12.5"}
+ada@example.com pays 12.50
+customer: not an email: ada

@@ -1,0 +1,23 @@
+struct Email(text: string): JsonValue<string> {
+    export function to_json(e: Email): string -> e.text;
+
+    export function from_json(raw: string): Result<Email, string> ->
+        String.contains(raw, "@") ? Ok(Email(raw)) : Error("not an email: ${raw}");
+}
+
+struct Order(customer: Email, total: Decimal);
+
+module Main {
+    function read(text: string): string {
+        return match (Json.decode<Order>(text)) {
+            Ok(order) -> "${order.customer.text} pays ${order.total.format(2)}",
+            Error(why) -> why,
+        };
+    }
+
+    export function main() {
+        IO.println(Json.encode(Order(Email("ada@example.com"), Decimal.of("12.50"))));
+        IO.println(read("""{"customer": "ada@example.com", "total": 12.5}"""));
+        IO.println(read("""{"customer": "ada", "total": 12.5}"""));
+    }
+}

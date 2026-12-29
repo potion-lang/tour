@@ -94,6 +94,7 @@ module Contents {
         Chapter("The lib", "lib", [
             "list-module",
             "math",
+            "decimals",
             "atoms-and-text",
             "streams",
             "making-streams",
@@ -106,6 +107,7 @@ module Contents {
             "decode-texts",
             "json-own-checks",
             "json-key",
+            "json-values",
             "regex",
             "regex-parse",
             "dates",

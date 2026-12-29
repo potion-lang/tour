@@ -1,0 +1,5 @@
+floats:   0.30000000000000004
+decimals: 0.3
+the bill: 36.13
+each of 3 pays 12.04
+plus shipping
