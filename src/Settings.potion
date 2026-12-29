@@ -1,0 +1,54 @@
+/// The environment variables that the README lists.
+module Settings {
+    function setting(name: string): Option<string> -> match (Env.get(name)) {
+        Ok("") -> #none,
+        value -> value,
+    };
+
+    /// The port of `TOUR_ADDRESS`, such as `0.0.0.0:8080`.
+    export function port(): int {
+        const address = setting("TOUR_ADDRESS") ?? "127.0.0.1:8080";
+        return match (Int.parse(List.last(String.split(address, ":")) ?? "")) {
+            Ok(port) -> port,
+            #none -> raise "TOUR_ADDRESS is an address and a port, such as 0.0.0.0:8080",
+        };
+    }
+
+    /// How many programs run at the same time.
+    export function slots(): int {
+        const Ok(text) = setting("TOUR_SLOTS") else {
+            return erlang.system_info(#schedulers_online);
+        };
+        return match (Int.parse(text)) {
+            Ok(n) if n >= 1 && n <= 64 -> n,
+            _ -> raise "TOUR_SLOTS is a number from 1 to 64",
+        };
+    }
+
+    /// The folder with the lessons.
+    export function lessons(): string -> setting("TOUR_LESSONS") ?? "lessons";
+
+    /// The program that compiles and runs a visitor's program.
+    export function sandbox(): string -> setting("TOUR_SANDBOX") ?? "sandbox/target/release/potion-tour";
+
+    /// The header in which a proxy gives the visitor's address.
+    export function ip_header(): Option<string> -> match (setting("TOUR_IP_HEADER")) {
+        Ok(name) -> Ok(String.lower(name)),
+        #none -> #none,
+    };
+
+    /// Why a file could not be read or written.
+    export function reason(why: File.FileError): string -> match (why) {
+        (#other, text) -> text,
+        why: atom -> Atom.to_string(why),
+    };
+
+    export function hook(): Option<Hook> -> match (setting("TOUR_WEBHOOK_SECRET")) {
+        Ok(secret) -> Ok(Hook(secret, setting("TOUR_BRANCH") ?? "main", setting("TOUR_UPDATE_REQUEST") ?? "/updates/requested")),
+        #none -> #none,
+    };
+}
+
+extern module erlang {
+    function system_info(item: #schedulers_online): int;
+}

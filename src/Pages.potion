@@ -1,0 +1,117 @@
+use Web;
+
+/// The pages, made once when the server starts.
+module Pages {
+    const SOURCE = "https://github.com/potion-language/potion";
+
+    /// Every page's text, by its path.
+    export function all(lessons: list<Lesson>): map<string, string> {
+        const pages = {
+            "/contents": Html.to_string(contents(lessons)),
+            "/everything": Html.to_string(everything(lessons)),
+        };
+        // Each lesson with the one before and the one after it.
+        const others = [l in lessons -> Ok(l)];
+        const before: list<Option<Lesson>> = [#none, ...others];
+        const after: list<Option<Lesson>> = [...List.drop(others, 1), #none];
+        const all = [((l, back), next) in List.zip(List.zip(lessons, before), after) -> (l.path, Html.to_string(lesson(l, back, next)))];
+        // (The first lesson is also `/`.)
+        const first = [(_, page) in List.take(all, 1) -> ("/", page)];
+        return {...pages, ...{(path, page) in [...first, ...all] -> [path]: page}};
+    }
+
+    export function error(e: HttpError): Html -> match (e.status) {
+        404 -> text("Not found", html"""
+            <h1>No such page</h1>
+            <p>The <a href="/contents">contents</a> list every lesson.</p>
+            """),
+        _ -> text("Error", html"<h1>${e.message}</h1>"),
+    };
+
+    function frame(title: string, class: string, main: Html): Html -> html"""
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>${title} - Potion language tour</title>
+        <meta name="description" content="Learn the Potion programming language in your browser: short lessons with code you can change and run.">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="stylesheet" href="/style.css">
+        <script src="/theme.js"></script>
+        <script src="/app.js" defer></script>
+        </head>
+        <body class="${class}">
+        <header>
+        <a class="name" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Potion <span>language tour</span></a>
+        <nav><a href="/contents">Contents</a><a href="${SOURCE}">GitHub</a>${theme_button()}</nav>
+        </header>
+        <main>
+        ${main}
+        </main>
+        </body>
+        </html>
+        """;
+
+    /// A moon or a sun; `priv/public/theme.js` handles the click.
+    function theme_button(): Html -> html"""<button type="button" id="theme" aria-label="Dark theme" title="Light or dark"><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.8 8.8 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9 9.9 9.9 0 1 0 12.9 12.9.7.7 0 0 0-.9-.9z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>""";
+
+    function text(title: string, main: Html): Html -> frame(title, "text", main);
+
+    function lesson(l: Lesson, before: Option<Lesson>, after: Option<Lesson>): Html -> frame(l.title, "lesson", html"""
+        <article>
+        <p class="chapter">${l.chapter}</p>
+        <h1>${l.title}</h1>
+        ${l.text}
+        <nav class="steps">${step(before, "prev", "Back")}<a href="/contents">Contents</a>${step(after, "next", "Next")}</nav>
+        </article>
+        <section class="code" aria-label="Code">
+        <div class="bar"><div class="tabs" role="tablist" aria-label="Files"><div><button type="button" role="tab" aria-selected="true">main.potion</button></div></div><button type="button" id="reset" hidden>Reset</button><button type="button" id="run" title="Ctrl+Enter or ⌘+Enter">Run</button></div>
+        <div class="views" id="files">
+        <div class="editor"><pre aria-hidden="true"></pre><textarea id="code" aria-label="The lesson's program" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off">
+        ${l.code}</textarea></div>
+        </div>
+        <pre id="output" role="status" aria-label="Output">${l.output}</pre>
+        <pre id="compiled" role="region" aria-label="Compiled code" tabindex="0" hidden></pre>
+        <div class="made"><button type="button" id="show-erlang" aria-expanded="false" aria-controls="compiled">main.erl <span>(compiled)</span></button><button type="button" id="show-rust" aria-expanded="false" aria-controls="compiled">main.rs <span>(compiled)</span></button></div>
+        </section>
+        """);
+
+    function step(to: Option<Lesson>, rel: string, text: string): Html -> match (to) {
+        Ok(l) -> html"""<a rel="${rel}" href="${l.path}" title="${l.title}">${text}</a>""",
+        #none -> html"<span>${text}</span>",
+    };
+
+    function contents(lessons: list<Lesson>): Html -> text("Contents", html"""
+        <h1>Contents</h1>
+        ${[c in Contents.chapters() -> html"""
+        <h2>${c.title}</h2>
+        <ol>
+        ${[l in lessons if l.chapter == c.title -> html"""<li><a href="${l.path}">${l.title}</a></li>"""]}
+        </ol>
+        """]}
+        <p>Or read <a href="/everything">everything on one page</a>.</p>
+        """);
+
+    function everything(lessons: list<Lesson>): Html -> text("Everything", html"""
+        <h1>Everything</h1>
+        <p>The whole tour on one page.</p>
+        ${[c in Contents.chapters() -> html"""
+        <h2>${c.title}</h2>
+        ${[l in lessons if l.chapter == c.title -> whole(l)]}
+        """]}
+        """);
+
+    function whole(l: Lesson): Html {
+        const pieces = Piece.all(l.code);
+        const named = List.length(pieces) > 1;
+        return html"""
+            <section>
+            <h3><a href="${l.path}">${l.title}</a></h3>
+            ${l.text}
+            ${[p in pieces -> html"""${named ? html"<p class=\"file\">${p.title}</p>" : #none}<pre><code class="language-potion">${p.text}</code></pre>"""]}
+            <pre class="shown">${l.output}</pre>
+            </section>
+            """;
+    }
+}

@@ -319,7 +319,7 @@ function lesson(first) {
   function show(parts) {
     output.replaceChildren(...parts.flatMap(([kind, text]) => [kind ? span(kind, text) : text, "\n"]));
   }
-  // The same text as `place` and `as_text` in src/lessons.rs.
+  // The same text as `place` and `as_text` in src/Outcome.potion.
   function place(at) {
     if (at.version) return `in ${at.file} (${at.version}), line ${at.line}`;
     return (at.file ?? MAIN) === MAIN ? `on line ${at.line}` : `in ${at.file}, line ${at.line}`;

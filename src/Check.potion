@@ -1,0 +1,51 @@
+/// `potion run Check lessons`: whether every lesson's program does what its
+/// page says it does. `potion run Check write` writes that into the lessons.
+module Check {
+    // No lesson ends in an error, but readers' programs do.
+    const FAILING = """
+        module Main {
+            function f(n: int): int -> 1 / n;
+            export function main(): int -> f(0);
+        }
+
+        """;
+
+    export function lessons(): string {
+        const failed = run(FAILING);
+        const wrong = [
+            ...(failed.error == Ok("badarith") && failed.line == Ok(2) ? [] : ["a program that divides by zero does not give its error"]),
+            ...[(l, shown) in results() if shown != l.output ->
+                "${l.path}: output.txt is not what the program does now:\n--- output.txt\n${l.output}--- now\n${shown}"],
+        ];
+        List.each(wrong, w -> IO.println(w));
+        return wrong == [] ? "${List.length(Lesson.load_all())} lessons, all as written" : raise "${List.length(wrong)} programs differ";
+    }
+
+    export function write() {
+        for (const (l, shown) in results()) {
+            const Ok() = File.write(Path.join(l.dir, "output.txt"), shown) else {
+                raise "${l.dir}: output.txt could not be written";
+            };
+        }
+    }
+
+    /// Every lesson with what its program shows now. All at once: they wait
+    /// for each other's slots.
+    function results(): list<(Lesson, string)> {
+        const jobs = [l in Lesson.load_all() -> (l, Task.start(() -> Outcome.as_text(run(l.code))))];
+        return [(l, job) in jobs -> (l, Task.await(job))];
+    }
+
+    /// (A busy machine may need more than a run's time: tries again.)
+    function run(program: string, tries: int = 3): Outcome {
+        const Ok(text) = Sandbox.run(App.Runs, program, #run) else {
+            return run(program, tries);
+        };
+        const outcome = match (Json.decode<Outcome>(text)) {
+            Ok(outcome) -> outcome,
+            Error(why) -> raise why,
+        };
+        const slow = Regex.matches(outcome.error ?? "", r"^stopped: it ran for more than");
+        return slow && tries > 1 ? run(program, tries - 1) : outcome;
+    }
+}

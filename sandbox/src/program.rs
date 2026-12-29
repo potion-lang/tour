@@ -25,8 +25,8 @@ pub fn priv_folder(ebin: &Path) -> PathBuf {
 }
 /// The package's own schema: who uses each table, its name and its text.
 const WEB_SCHEMAS: &[(&str, &str, &str)] = &[
-    ("SqlSessions", "sessions", include_str!("../../web/schema/sessions.sql")),
-    ("SqlTokens", "oauth_tokens", include_str!("../../web/schema/tokens.sql")),
+    ("SqlSessions", "sessions", include_str!("../../../web/schema/sessions.sql")),
+    ("SqlTokens", "oauth_tokens", include_str!("../../../web/schema/tokens.sql")),
 ];
 
 /// The compiler's answer.

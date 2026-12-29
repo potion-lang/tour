@@ -1,0 +1,17 @@
+use Web;
+
+supervisor App {
+    Runs(free: [n in 0..Settings.slots() - 1 -> n]);
+    WebServer(port: Settings.port(), handler: Site.handler(Runs), max_body: Hook.LONGEST) as Web;
+    Welcome();
+}
+
+/// Says where the tour is, once the web server listens. Without a sandbox that
+/// works there is no tour.
+server Welcome() {
+    function init(state: Welcome): Welcome {
+        Sandbox.ready();
+        IO.println("the tour is on http://127.0.0.1:${App.Web.port()}");
+        return state;
+    }
+}

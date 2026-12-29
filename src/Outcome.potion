@@ -1,0 +1,46 @@
+/// What became of a program, as `potion-tour run` writes it (`Outcome` in
+/// sandbox/src/runner.rs, without the compiled code).
+struct Outcome(
+    output: string,
+    compile_error: Option<Finding>,
+    warnings: list<Finding> = [],
+    value: Option<string>,
+    error: Option<string>,
+    line: Option<int>,
+    file: Option<string>,
+    version: Option<string>,
+) {
+    /// What a page shows after a run, as text. `priv/public/app.js` shows the
+    /// same, in colour.
+    export function as_text(o: Outcome): string {
+        const errors = match (o.compile_error) {
+            Ok(e) -> [e],
+            #none -> [],
+        };
+        const found = [
+            ...[e in errors -> "error ${place(e.file, e.version, e.line)}: ${e.message}\n"],
+            ...[w in o.warnings -> "warning ${place(w.file, w.version, w.line)}: ${w.message}\n"],
+            o.output,
+        ];
+        const shown = Regex.replace(String.join(found, ""), r"([^\n])$(?!\n)", "$1\n");
+        const value = match (o.value) {
+            Ok(value) -> "=> ${value}\n",
+            #none -> "",
+        };
+        const error = match ((o.error, o.line)) {
+            (Ok(why), Ok(line)) -> "error ${place(o.file ?? "main.potion", o.version, line)}: ${why}\n",
+            (Ok(why), #none) -> "error: ${why}\n",
+            _ -> "",
+        };
+        return "${shown}${value}${error}";
+    }
+
+    function place(file: string, version: Option<string>, line: int): string -> match (version) {
+        Ok(v) -> "in ${file} (${v}), line ${line}",
+        #none if file == "main.potion" -> "on line ${line}",
+        #none -> "in ${file}, line ${line}",
+    };
+}
+
+/// An error or a warning of the compiler.
+struct Finding(message: string, file: string, version: Option<string>, line: int);

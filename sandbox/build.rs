@@ -5,7 +5,7 @@
 use std::path::Path;
 
 fn main() {
-    let runtime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../potion/src/runtime");
+    let runtime = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../potion/src/runtime");
     println!("cargo::rerun-if-changed={}", runtime.display());
     let mut files: Vec<_> = std::fs::read_dir(&runtime).unwrap().map(|f| f.unwrap().path()).filter(|f| f.extension().is_some_and(|e| e == "forms")).collect();
     files.sort();
@@ -17,7 +17,7 @@ fn main() {
     std::fs::write(Path::new(&out).join("runtime.rs"), list + "]\n").unwrap();
 
     // The web package, for programs with `use Web;`.
-    let web = Path::new(env!("CARGO_MANIFEST_DIR")).join("../web/src/Web");
+    let web = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/src/Web");
     println!("cargo::rerun-if-changed={}", web.display());
     let mut files = Vec::new();
     let mut folders = vec![web.clone()];
@@ -34,7 +34,7 @@ fn main() {
     std::fs::write(Path::new(&out).join("web.rs"), list + "]\n").unwrap();
 
     // The files that go with it: the script of live pages.
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../web/priv/potion-live.js");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/priv/potion-live.js");
     println!("cargo::rerun-if-changed={}", script.display());
     std::fs::write(Path::new(&out).join("priv.rs"), format!("&[(\"potion-live.js\", include_str!({script:?}))]\n")).unwrap();
 }
