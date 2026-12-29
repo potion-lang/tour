@@ -1,0 +1,36 @@
+server Table(taken: bool = false, line: list<Caller<string>> = []) {
+    export call sit(state: Table, caller: Caller<string>): Table {
+        if (state.taken) {
+            state.line = [...state.line, caller]; // answered by `leave`
+        } else {
+            state.taken = true;
+            caller.reply("at once");
+        }
+        return state;
+    }
+
+    export call waiting(state: Table): int -> List.length(state.line);
+
+    export cast leave(state: Table): Table {
+        match (state.line) {
+            [next, ...rest] -> {
+                next.reply("after a wait");
+                state.line = rest;
+            },
+            [] -> { state.taken = false; },
+        }
+        return state;
+    }
+}
+
+module Main {
+    export function main(): (string, int, string) {
+        const table = Table.start();
+        const ada = table.sit();
+        const bob = Task.start(() -> table.sit());
+        sleep(50);
+        const waiting = table.waiting();
+        table.leave();
+        return (ada, waiting, Task.await(bob));
+    }
+}
