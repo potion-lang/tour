@@ -2,7 +2,7 @@ use Web;
 
 /// The pages, made once when the server starts.
 module Pages {
-    const SOURCE = "https://github.com/potion-language/potion";
+    const SOURCE = "https://github.com/potion-lang/potion";
 
     /// Every page's text, by its path.
     export function all(lessons: list<Lesson>): map<string, string> {

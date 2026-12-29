@@ -19,7 +19,7 @@ struct Hook(secret: string, branch: string, request: string) {
 /// and leaves an empty file, for which the machine outside the container
 /// waits (`server.sh`). Nothing from the message gets there.
 struct Hooks(hook: Option<Hook>) {
-    const REPOSITORY = "potion-language/tour";
+    const REPOSITORY = "potion-lang/tour";
 
     /// 202: an update is asked for. 204: GitHub's message, but no reason to
     /// update.

@@ -6,7 +6,7 @@ A website that teaches Potion one short lesson at a time. Each lesson has a
 program that the reader can change and run. The server compiles the program and
 runs it on the BEAM, in a sandbox.
 
-The website is written in Potion, with [potion_web](https://github.com/potion-language/web):
+The website is written in Potion, with [potion_web](https://github.com/potion-lang/web):
 `src` has the server, `priv/public` what the browser gets as it is, without any
 JavaScript packages. For each run it starts `potion-tour`, a small Rust program
 in `sandbox` that uses the compiler as a library.
@@ -28,7 +28,7 @@ Then open http://localhost:8080. (On a public server use compose.yaml, which
 limits the container further.)
 
 Without Docker it needs Linux, because the sandbox does, Erlang/OTP 29 or
-newer, Elixir, `potion`, and clones of [potion](https://github.com/potion-language/potion) and [web](https://github.com/potion-language/web)
+newer, Elixir, `potion`, and clones of [potion](https://github.com/potion-lang/potion) and [web](https://github.com/potion-lang/web)
 next to this repository. Then:
 
 ```bash
@@ -71,7 +71,7 @@ runs its `main`. A version keeps the files it does not write again. A `.sql`
 file is the schema that queries are checked against. A folder with a
 `potion.toml` is a package, with its code in `src`, and the program depends on
 it (`// file: kargo/potion.toml`, `// file: kargo/src/Rates.potion`). `use Web;`
-brings in [the web package](https://github.com/potion-language/web). `sandbox/src/parts.rs` has the rules.
+brings in [the web package](https://github.com/potion-lang/web). `sandbox/src/parts.rs` has the rules.
 
 Run `prepare` and `Check lessons` after a change to the language, the built-in library
 or the compiler's messages. The Docker build runs both too, and fails if a
@@ -106,7 +106,7 @@ It needs:
 On the server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/potion-language/tour/main/server.sh -o potion-tour.sh
+curl -fsSL https://raw.githubusercontent.com/potion-lang/tour/main/server.sh -o potion-tour.sh
 sudo bash potion-tour.sh tour.example.com
 ```
 

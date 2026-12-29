@@ -5,8 +5,8 @@ ARG POTION=1d77c9566fea7e51db26376084486e35fa9b4817
 ARG WEB=b01063a20e68d0527483d8adc39ebc8e498bc2ec
 FROM rust:1-slim-trixie AS build
 ARG POTION WEB
-ADD https://github.com/potion-language/potion.git#$POTION /build/potion
-ADD https://github.com/potion-language/web.git#$WEB /build/web
+ADD https://github.com/potion-lang/potion.git#$POTION /build/potion
+ADD https://github.com/potion-lang/web.git#$WEB /build/web
 # (How many cores the build may use; empty: all.)
 ARG JOBS
 ENV CARGO_TARGET_DIR=/build/target

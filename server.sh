@@ -21,7 +21,7 @@ you are told what to add.
 HELP
 }
 
-readonly repository=${TOUR_REPOSITORY:-https://github.com/potion-language/tour.git}
+readonly repository=${TOUR_REPOSITORY:-https://github.com/potion-lang/tour.git}
 readonly home=${TOUR_HOME:-/opt/potion-tour}
 readonly settings=$home/.env
 readonly units=/etc/systemd/system
@@ -442,7 +442,7 @@ say_webhook() {
   cat <<TEXT
 
 To update the tour after every push to $(setting TOUR_BRANCH), add this webhook once, on
-https://github.com/potion-language/tour/settings/hooks/new
+https://github.com/potion-lang/tour/settings/hooks/new
 
     Payload URL    https://$1/hooks/github
     Content type   application/json

@@ -6,4 +6,4 @@
 
 `account(key)` calls the service in the user's name: `account.get<list<Note>>(url)`, `post`, `put` and `delete`. It keeps the tokens in the store that the program provides, `MemoryTokens` here or `SqlTokens` in a database, and gets a new one when the old one ends.
 
-The tour has no network, so nobody really logs in. [A whole site with its own Acme](https://github.com/potion-language/web/tree/main/examples/oauth) runs on your computer.
+The tour has no network, so nobody really logs in. [A whole site with its own Acme](https://github.com/potion-lang/web/tree/main/examples/oauth) runs on your computer.

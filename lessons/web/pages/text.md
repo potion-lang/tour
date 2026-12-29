@@ -6,4 +6,4 @@ A reply such as `Http.not_found` is JSON, which is right for programs but not fo
 
 Style sheets, images and scripts are in the project's `priv` folder. `handler |> Http.static("/assets", Application.priv(#shop, "public"))` opens a folder of it to everyone.
 
-A whole site made this way, with its tests, is in [the examples of the web package](https://github.com/potion-language/web/tree/main/examples/site).
+A whole site made this way, with its tests, is in [the examples of the web package](https://github.com/potion-lang/web/tree/main/examples/site).
