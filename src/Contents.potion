@@ -111,6 +111,7 @@ module Contents {
             "dates",
             "files",
             "commands",
+            "log",
             "uri-and-mime",
             "bytes",
             "binary-formats",

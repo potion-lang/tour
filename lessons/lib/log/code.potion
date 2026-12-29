@@ -1,0 +1,20 @@
+module Main {
+    function pay(id: int, total: float): Result<void, atom> {
+        Log.debug("asking the bank", {id});
+        if (total > 100.0) {
+            return Error(#card_declined);
+        }
+        Log.info("order paid", {id, total});
+        return Ok();
+    }
+
+    export function main() {
+        Log.context({request: "a1b2"});
+        for (const (id, total) in [(1, 4.5), (2, 250.0)]) {
+            if (const Error(reason) = pay(id, total)) {
+                Log.error("payment failed", {id, reason});
+            }
+        }
+        Log.warning("stock is low", {items: ["green tea", "cups"]});
+    }
+}

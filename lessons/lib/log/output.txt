@@ -1,0 +1,3 @@
+info order paid id=1 request=a1b2 total=4.5
+error payment failed id=2 reason=card_declined request=a1b2
+warning stock is low items=["green tea","cups"] request=a1b2

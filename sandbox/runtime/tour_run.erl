@@ -13,7 +13,7 @@
 %%
 %% The answer is the last line of standard output: a 31 byte, then JSON.
 -module(tour_run).
--export([main/0]).
+-export([main/0, format/2]).
 
 -define(LONGEST, 20000).
 
@@ -44,7 +44,10 @@ run(Plan, [First | _] = Versions) ->
     %% OTP's crash reports are pages long; the errors of plain processes and
     %% the program's own warnings stay.
     logger:add_primary_filter(tour, {fun logger_filters:domain/2, {stop, sub, [otp]}}),
-    logger:set_handler_config(default, formatter, {logger_formatter, #{single_line => true, template => [level, ": ", msg, "\n"]}}),
+    %% The lines of `Log` from `info` on, those of libraries from `notice`.
+    logger:add_primary_filter(tour_info, {fun quiet/2, []}),
+    logger:set_primary_config(level, info),
+    logger:set_handler_config(default, formatter, {?MODULE, #{}}),
     Compiled = [setelement(2, V, [compiled(F) || F <- element(2, V)]) || V <- Versions],
     lists:foreach(fun file:delete/1, [Plan | [F || V <- Versions, F <- element(2, V)]]),
     lists:foreach(fun(V) -> [file:del_dir(filename:dirname(F)) || F <- lists:sublist(element(2, V), 1)] end, Versions),
@@ -65,6 +68,18 @@ run(Plan, [First | _] = Versions) ->
         {'DOWN', Ref, process, Pid, Why} ->
             answer(#{error => cut(["a linked process ended: ", text(Why)])})
     end.
+
+quiet(#{level := info, meta := #{fields := _}}, _) -> ignore;
+quiet(#{level := info}, _) -> stop;
+quiet(_, _) -> ignore.
+
+%% The handler's formatter. A line of `Log` is as on the reader's computer,
+%% without its time, which would be another at each run.
+format(#{meta := #{fields := _}} = Event, _) ->
+    [_Time, Line] = string:split('Potion.log@':format(Event, #{format => text}), " "),
+    Line;
+format(Event, _) ->
+    logger_formatter:format(Event, #{single_line => true, template => [level, ": ", msg, "\n"]}).
 
 compiled(File) ->
     {ok, Forms} = file:consult(File),
