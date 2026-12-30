@@ -1,0 +1,3 @@
+in the folder: whole
+still there: false
+=> (#ok, 5)

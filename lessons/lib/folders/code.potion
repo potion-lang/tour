@@ -1,0 +1,19 @@
+module Main {
+    // Puts the parts together in a file, and gives its bytes.
+    function together(parts: list<bytes>): Result<(string, bytes), FileError> {
+        const folder = Folder.temporary()?;
+        defer Folder.delete(folder);
+        const path = Path.join(folder, "whole");
+        for (const part in parts) {
+            File.append_bytes(path, part)?;
+        }
+        IO.println("in the folder: ${String.join(File.list(folder)?, ", ")}");
+        return Ok((folder, File.read_bytes(path)?));
+    }
+
+    export function main(): Result<int, FileError> {
+        const (folder, whole) = together([bytes[1, 2], bytes[3], bytes[4, 5]])?;
+        IO.println("still there: ${File.exists(folder)}");
+        return Ok(Bytes.size(whole));
+    }
+}

@@ -99,7 +99,7 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
     std::io::stdin().read_to_string(&mut source).map_err(|e| e.to_string())?;
 
     let bin = erlexec.parent().unwrap();
-    for (name, value) in [("ROOTDIR", erlang.as_path()), ("BINDIR", bin), ("EMU", Path::new("beam")), ("PROGNAME", Path::new("erl")), ("HOME", &home)] {
+    for (name, value) in [("ROOTDIR", erlang.as_path()), ("BINDIR", bin), ("EMU", Path::new("beam")), ("PROGNAME", Path::new("erl")), ("HOME", &home), ("TMPDIR", &home)] {
         std::env::set_var(name, value);
     }
     // The compiler asks it about regex literals.

@@ -1,0 +1,2 @@
+the shop is open
+=> "the owner is gone: cleaned up"

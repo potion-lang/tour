@@ -1,0 +1,23 @@
+module Main {
+    // Runs until `owner` ends.
+    function keep(owner: pid<void>, boss: pid<string>) receives Down<#owner> {
+        monitor(owner, #owner);
+        receive {
+            Down(_, _) -> send(boss, "the owner is gone: cleaned up"),
+        }
+    }
+
+    // Takes no messages itself.
+    function open_shop(boss: pid<string>) {
+        const me: pid<void> = self();
+        spawn keep(me, boss);
+        IO.println("the shop is open");
+    }
+
+    export function main(): string receives string {
+        spawn open_shop(self());
+        return receive {
+            text -> text,
+        };
+    }
+}

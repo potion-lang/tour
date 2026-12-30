@@ -1,0 +1,41 @@
+use Web;
+
+struct PhotoInput(title: string);
+
+struct Photos(folder: string) {
+    @Http.post("/photos")
+    export function create(p: Photos, req: Request): Http.Reply -> match (Http.form<PhotoInput>(req)) {
+        Ok(input) -> keep(p, req, input),
+        Error(_) -> Http.error(422, "a title, please"),
+    };
+
+    function keep(p: Photos, req: Request, input: PhotoInput): Http.Reply {
+        const Ok(photo) = Http.upload(req, "photo") else {
+            return Http.error(422, "choose a photo");
+        };
+        IO.println("${input.title}: ${photo.name}, ${photo.size} bytes");
+        const Ok() = photo.save(Path.join(p.folder, "1.png")) else {
+            return Http.error(500, "the photo could not be saved");
+        };
+        return Http.redirect("/photos/1");
+    }
+}
+
+module Main {
+    // The request that the web server makes of a form with files.
+    function send(files: map<string, list<Upload>>) {
+        const form = Form({"title": ["My cat"]}, files: files);
+        const req = Request("POST", ["photos"], {}, {"content-type": "multipart/form-data"}, "", form: Ok(form));
+        const site = Router.of([Photos("photos")]);
+        const response = Http.response(site(req));
+        IO.println("${response.status} ${response.body}");
+    }
+
+    export function main(): Result<list<string>, FileError> {
+        File.make_dir("photos")?;
+        File.write("arrived", "not really a photo")?;
+        send({"photo": [Upload("cat.png", "image/png", 18, "arrived")]});
+        send({});
+        return File.list("photos");
+    }
+}
