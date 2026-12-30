@@ -2,14 +2,14 @@ struct Item(name: string, price: Decimal, quantity: int);
 
 module Main {
     function total(items: list<Item>): Decimal {
-        const net = Decimal.sum([i in items -> i.price.multiply(i.quantity)]);
-        const tax = net.multiply(Decimal.of("0.25"));
-        return net.add(tax).round(2);
+        const net = Decimal.sum([i in items -> i.price * i.quantity]);
+        const tax = net * Decimal.of("0.25");
+        return (net + tax).round(2);
     }
 
     export function main() {
         IO.println("floats:   ${0.1 + 0.2}");
-        IO.println("decimals: ${Decimal.of("0.1").add(Decimal.of("0.2")).to_string()}");
+        IO.println("decimals: ${(Decimal.of("0.1") + Decimal.of("0.2")).to_string()}");
 
         const bill = total([
             Item("tea", Decimal.of("4.50"), 2),
@@ -17,6 +17,6 @@ module Main {
         ]);
         IO.println("the bill: ${bill.format(2)}");
         IO.println("each of 3 pays ${bill.divide(3, 2).format(2)}");
-        IO.println(bill.compare(50) == #less ? "plus shipping" : "free shipping");
+        IO.println(bill < 50 ? "plus shipping" : "free shipping");
     }
 }

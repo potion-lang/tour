@@ -6,7 +6,7 @@ module Main {
 
     export function main(): (Option<string>, Option<string>, int, string) {
         const start = Date(2026, 1, 1);
-        const launch = DateTime(0).add(Duration(days: 1, hours: 2));
+        const launch = DateTime(0) + Duration(days: 1, hours: 2);
         return (
             party(2028),
             party(2027),
