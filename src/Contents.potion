@@ -31,6 +31,7 @@ module Contents {
             "pipes",
             "generics",
             "type-arguments",
+            "types-by-key",
             "types-of-one-name",
             "inline",
         ]),
