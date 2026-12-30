@@ -98,6 +98,8 @@ module Contents {
             "atoms-and-text",
             "streams",
             "making-streams",
+            "closing-streams",
+            "file-streams",
             "json",
             "json-names",
             "json-checks",
