@@ -1,0 +1,6 @@
+open Kadıköy
+tea from Kadıköy
+close Kadıköy
+open Beşiktaş
+close Beşiktaş
+=> ["tea from Beşiktaş", "tea from Beşiktaş"]

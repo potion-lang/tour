@@ -1,0 +1,21 @@
+module Main {
+    // As if a connection to a shop.
+    function open(shop: string): string {
+        IO.println("open ${shop}");
+        return shop;
+    }
+
+    function next_order(shop: string): Option<string> -> Ok("tea from ${shop}");
+
+    function orders(shop: string): stream<string> {
+        return Stream.resource(() -> open(shop), next_order, shop -> IO.println("close ${shop}"));
+    }
+
+    export function main(): list<string> {
+        for (const order in orders("Kadıköy")) {
+            IO.println(order);
+            break;
+        }
+        return orders("Beşiktaş") |> Stream.take(2) |> Stream.to_list();
+    }
+}

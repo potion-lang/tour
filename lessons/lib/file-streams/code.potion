@@ -1,0 +1,24 @@
+module Main {
+    function first_error(path: string): Result<Option<string>, FileError> {
+        const lines = File.lines(path)?;
+        for (const line in lines) {
+            IO.println("reading: ${line}");
+            if (String.contains(line, "ERROR")) {
+                return Ok(Ok(line));
+            }
+        }
+        return Ok(#none);
+    }
+
+    function keep_errors(path: string): Result<void, FileError> {
+        const errors = File.lines(path)? |> Stream.filter(line -> String.contains(line, "ERROR"));
+        return File.write_lines(path, errors);
+    }
+
+    export function main(): Result<(Option<string>, string), FileError> {
+        File.write_lines("app.log", ["start", "ERROR no tea", "retry", "ERROR no cups"])?;
+        const first = first_error("app.log")?;
+        keep_errors("app.log")?;
+        return Ok((first, File.read("app.log")?));
+    }
+}
