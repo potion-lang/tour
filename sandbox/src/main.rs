@@ -1,6 +1,7 @@
 //! Compiles and runs the programs of the Potion language tour, in a sandbox.
 //! The site itself is written in Potion. See README.md.
 
+mod arena;
 mod front;
 mod parts;
 mod pool;
@@ -11,6 +12,9 @@ mod sandbox;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+
+#[global_allocator]
+static ARENA: arena::Arena = arena::Arena;
 
 const USAGE: &str = "usage:
   potion-tour prepare            compile Potion's lib for the runs (once, after building)
@@ -50,7 +54,10 @@ fn main() -> ExitCode {
         ["health"] => health(),
         ["front"] => front(),
         // `run` starts these itself.
-        ["sandbox", s, ebin] => slot(s).and_then(|s| program::run(s, Path::new(ebin))),
+        ["sandbox", s, ebin] => {
+            arena::on();
+            slot(s).and_then(|s| program::run(s, Path::new(ebin)))
+        }
         ["vm", s, ebin] => slot(s).and_then(|s| program::vm(s, Path::new(ebin))),
         ["reap", s] => slot(s).and_then(sandbox::reap),
         _ => Err(USAGE.to_string()),
