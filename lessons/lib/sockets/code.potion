@@ -1,0 +1,30 @@
+module Main {
+    export function main(): (string, Result<string, SocketError>) {
+        // The tour allows no network, so nobody answers the second one.
+        return (Echo.answer("tea"), ask("tea"));
+    }
+
+    export function ask(line: string): Result<string, SocketError> {
+        const socket = Tcp.connect("127.0.0.1", 4000)?;
+        defer socket.close();
+        socket.write_text("${line}\n")?;
+        return socket.read_line(timeout: 1000);
+    }
+}
+
+// file: Echo.potion
+module Echo {
+    // Runs for each connection, in a process of its own.
+    export function talk(socket: Tcp.Socket): void {
+        while (const Ok(line) = socket.read_line()) {
+            socket.write_text("${answer(line)}\n");
+        }
+    }
+
+    export function answer(line: string): string -> "you said ${line}";
+}
+
+// file: App.potion
+supervisor App {
+    Tcp.Server(() -> Tcp.listen(4000, host: "127.0.0.1"), handle: Echo.talk) as Echo;
+}

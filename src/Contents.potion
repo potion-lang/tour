@@ -118,6 +118,7 @@ module Contents {
             "commands",
             "log",
             "uri-and-mime",
+            "sockets",
             "bytes",
             "binary-formats",
         ]),

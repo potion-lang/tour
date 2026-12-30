@@ -29,7 +29,7 @@ server Runs(
         if (running >= Int.max(state.slots / 2, 1)) {
             return (#too_many, state);
         }
-        const time = erlang.monotonic_time(#millisecond);
+        const time = Clock.now_ms();
         const left = refilled(Map.get(state.left, address) ?? (BURST, time), time);
         if (left < 1.0) {
             return (#too_often, state);
@@ -53,7 +53,7 @@ server Runs(
     /// A slot that nobody uses, until `give_back`, when it is the ticket's turn.
     /// Until then the ticket has to ask again and again.
     export call take(state: Runs, ticket: int): (Option<int>, Runs) {
-        const time = erlang.monotonic_time(#millisecond);
+        const time = Clock.now_ms();
         const line = Map.filter(state.line, (t, asked) -> t != ticket && time - asked < GONE);
         const before = [t in Map.keys(line) if t < ticket -> t];
         return match (List.drop(state.free, List.length(before))) {
@@ -75,8 +75,4 @@ server Runs(
 
     /// Whether there are slots left.
     export call healthy(state: Runs): bool -> state.slots > 0;
-}
-
-extern module erlang {
-    function monotonic_time(unit: #millisecond): int;
 }
