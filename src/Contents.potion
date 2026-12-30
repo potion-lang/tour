@@ -209,6 +209,7 @@ module Contents {
             "your-own",
             "by-type",
             "on-functions",
+            "operators",
             "parameters-from-text",
             "validates",
         ]),

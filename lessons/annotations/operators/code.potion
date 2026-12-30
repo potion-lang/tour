@@ -1,0 +1,24 @@
+struct Vector(x: float, y: float) {
+    @Operator.add
+    export function add(a: Vector, b: Vector): Vector -> Vector(a.x + b.x, a.y + b.y);
+
+    @Operator.multiply(commutative: true)
+    export function scale(v: Vector, k: float): Vector -> Vector(v.x * k, v.y * k);
+
+    @Operator.compare
+    export function compare(a: Vector, b: Vector): Ordering {
+        const (x, y) = (length(a), length(b));
+        return x < y ? #less : x == y ? #equal : #greater;
+    }
+
+    export function length(v: Vector): float -> Math.sqrt(v.x * v.x + v.y * v.y);
+}
+
+module Main {
+    export function main(): (Vector, Vector, bool) {
+        const step = Vector(3.0, 4.0);
+        let at = Vector(1.0, 1.0);
+        at += step;
+        return (at, 2.0 * step, at > step);
+    }
+}
