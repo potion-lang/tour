@@ -181,14 +181,18 @@ TOUR_DOMAIN=tour.example.com docker compose up -d --build
 ## The sandbox
 
 A reader's program may call any Erlang function, so it is treated as hostile.
-Every run is a new process that gives up its rights before it reads the
-program:
+Every run has two new processes, the compiler and the Erlang that runs the
+program. Both give up their rights before they read anything of it:
 
 - a user of its own, and an empty folder that is deleted afterwards
 - Landlock: it can read Erlang and the system's libraries, and write only in
   its folder
 - seccomp: no sockets, no namespaces, no tracing of other processes
 - limits: 10 seconds, 256 MB of memory for all of its processes together, 128 KB of output
+
+The two are started before there is a program (`sandbox/src/pool.rs`), so that
+nobody waits for Erlang to start: each slot has a pair that waits, with about
+75 MB of memory. A pair runs one program and is gone.
 
 The server gives each address 20 runs and then one every two seconds, and lets
 it use half of the slots at the same time.

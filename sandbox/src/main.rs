@@ -3,6 +3,7 @@
 
 mod front;
 mod parts;
+mod pool;
 mod program;
 mod runner;
 mod sandbox;
@@ -16,6 +17,7 @@ const USAGE: &str = "usage:
   potion-tour ready              can programs run here? prints warnings
   potion-tour run <slot>         run the program on standard input, and print
   potion-tour run <slot> show    what the page gets, as JSON; `show`: only compile it
+  potion-tour pool <slots>       keep the processes of the next runs ready
   potion-tour health             does the server at TOUR_ADDRESS run programs?
   potion-tour front              for server.sh: reads a Caddy's running
                                  configuration and the tour's site, and gives the
@@ -44,18 +46,21 @@ fn main() -> ExitCode {
             Ok(s) => return run(s, &ebin, if args.len() == 2 { program::Job::Run } else { program::Job::Show }),
             Err(e) => Err(e),
         },
+        ["pool", n] => slot(n).and_then(|n| pool::serve(&ebin, n)),
         ["health"] => health(),
         ["front"] => front(),
         // `run` starts these itself.
-        ["sandbox", s, ebin] => slot(s).and_then(|s| program::run(s, Path::new(ebin), program::Job::Run)),
-        ["sandbox", s, ebin, "show"] => slot(s).and_then(|s| program::run(s, Path::new(ebin), program::Job::Show)),
+        ["sandbox", s, ebin] => slot(s).and_then(|s| program::run(s, Path::new(ebin))),
+        ["vm", s, ebin] => slot(s).and_then(|s| program::vm(s, Path::new(ebin))),
         ["reap", s] => slot(s).and_then(sandbox::reap),
         _ => Err(USAGE.to_string()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("{e}");
+            if !e.is_empty() {
+                eprintln!("{e}");
+            }
             ExitCode::FAILURE
         }
     }
@@ -79,15 +84,10 @@ fn ready(ebin: &Path) -> Result<(), String> {
 fn run(slot: u32, ebin: &Path, job: program::Job) -> ExitCode {
     let mut source = Vec::new();
     let read = std::io::stdin().take(runner::LONGEST_PROGRAM as u64 + 1).read_to_end(&mut source);
-    let result = match read {
-        Err(e) => Err(runner::Failure::Run(e.to_string())),
-        Ok(n) if n > runner::LONGEST_PROGRAM => Err(runner::Failure::Run("the program is too long".to_string())),
-        Ok(_) => runner::run(ebin, slot, &source, job),
-    };
-    let (text, code) = match result {
-        Ok(outcome) => (serde_json::to_string(&outcome).unwrap(), 0),
-        Err(runner::Failure::Run(e)) => (e, 1),
-        Err(runner::Failure::Slot(e)) => (e, 2),
+    let (code, text) = match read {
+        Err(e) => (1, e.to_string()),
+        Ok(n) if n > runner::LONGEST_PROGRAM => (1, "the program is too long".to_string()),
+        Ok(_) => pool::run(ebin, slot, &source, job),
     };
     println!("{text}");
     ExitCode::from(code)

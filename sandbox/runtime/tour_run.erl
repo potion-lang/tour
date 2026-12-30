@@ -1,6 +1,7 @@
 %% The Erlang side of one run: loads the program's modules, calls `main`,
 %% and prints what it gave. Runs inside the sandbox (src/sandbox.rs), started
-%% by src/program.rs with a file that holds
+%% by src/program.rs before there is a program. A line of its standard input
+%% then names a file that holds
 %%   {run, [{Name, Files, Main, Tests, Structs, Sources}]}.
 %% One entry for each version of the program (src/parts.rs). Files: its
 %% modules in Erlang abstract format; Main: {Module, Void} (Void: `main` gives
@@ -18,13 +19,36 @@
 -define(LONGEST, 20000).
 
 main() ->
-    [Plan] = init:get_plain_arguments(),
-    {ok, [Do]} = file:consult(Plan),
     ok = io:setopts(standard_io, [{encoding, unicode}]),
+    get_ready(),
+    Plan = case io:get_line("") of
+        eof -> halt(0);
+        Line -> string:trim(Line)
+    end,
+    {ok, [Do]} = file:consult(Plan),
     case Do of
         {show, Files} -> show(Files);
         {run, Versions} -> run(Plan, Versions)
     end.
+
+%% Loads what every run needs, most of it Erlang's compiler, which takes far
+%% longer than what the run does with it.
+get_ready() ->
+    Forms = [form(F) || F <- [
+        "-module(ready).",
+        "-export([f/2, g/1]).",
+        "f(A, B) when is_integer(A), A > 1 -> C = case B of #{k := V} -> V; [H | _] -> H; {x, Y} when Y < A -> <<Y:8, \"a\"/utf8>>; _ -> B#{k => A} end, {C, [X * 2 || X <- [A, 3], X =/= B]};"
+        "f(_, B) -> F = fun(X) -> g(X) end, try F(B) catch error:R:S -> {R, S} after ok end.",
+        "g(X) -> receive {X, <<N:16, R/binary>>} -> [N | binary_to_list(R)]; _ -> g(X + 1.5) after 10 -> 'Potion.IO':x(X) end."]],
+    {ok, ready, _} = compile:forms(Forms, [binary]),
+    [code:ensure_loaded(M) || M <- ['Potion.repl@', 'Potion.monitor@', 'Potion.log@', 'Potion.IO', 'Potion.String', 'Potion.List', json, erl_pp, logger_formatter, logger_std_h, unicode_util, io_lib_pretty]],
+    _ = json:encode(#{a => <<"b">>}),
+    erlang:garbage_collect().
+
+form(Text) ->
+    {ok, Tokens, _} = erl_scan:string(Text),
+    {ok, Form} = erl_parse:parse_form(Tokens),
+    Form.
 
 %% As `potion build --emit-erl` writes it.
 show(Files) ->
@@ -198,8 +222,16 @@ answer(Map) ->
     halt(0).
 
 %% The VM gives errors of processes to `logger`, which gives them to the
-%% handler, which prints them: waits for each in turn, so that the last ones
-%% are not lost, or printed after the answer.
+%% handler, which prints them. All of that may come after the process has ended,
+%% so an error of our own follows the last ones: once it is here, they are with
+%% the handler, and are not lost or printed after the answer.
 logged() ->
-    catch sys:get_status(logger, 1000),
+    Me = self(),
+    Last = spawn(fun() -> receive go -> error(last) end end),
+    logger:add_primary_filter(tour_last, {fun
+        (#{meta := #{pid := P}}, _) when P =:= Last -> Me ! {last, P}, stop;
+        (_, _) -> ignore
+    end, []}),
+    Last ! go,
+    receive {last, Last} -> ok after 500 -> ok end,
     catch logger_std_h:filesync(default).

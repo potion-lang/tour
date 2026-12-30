@@ -1,9 +1,11 @@
-//! One run, inside the sandbox: compiles the program and becomes the Erlang
-//! VM that runs it.
+//! One run, inside the sandbox, in two processes: one compiles the program,
+//! the other is the Erlang VM that runs it. Both start before there is a
+//! program (pool.rs), and get ready for it.
 //!
-//! Standard output is the only way out. The compiler's answer is its first
-//! line: a 31 byte, then JSON ([`Compiled`]). What the program prints comes
-//! next, and then the VM's answer, written the same way (runtime/tour_run.erl).
+//! Standard output, which they share, is the only way out. The compiler's
+//! answer is its first line: a 31 byte, then JSON ([`Compiled`]). What the
+//! program prints comes next, and then the VM's answer, written the same way
+//! (runtime/tour_run.erl).
 
 use crate::parts::{self, Version};
 use crate::sandbox;
@@ -90,18 +92,25 @@ fn answer(compiled: &Compiled) {
     println!("\u{1f}{}", serde_json::to_string(compiled).unwrap());
 }
 
-/// `potion-tour sandbox <slot> <ebin> [show]`, the program on standard input.
-pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
+/// Where the compiler tells the VM what to do: its file descriptor 3.
+pub const TO_VM: i32 = 3;
+
+/// `potion-tour sandbox <slot> <ebin>`: `r` or `s` (run or show) and the
+/// program on standard input. An error in the program is an exit status too:
+/// then the VM has nothing to do.
+pub fn run(slot: u32, ebin: &Path) -> Result<(), String> {
     let erlang = erlang();
     let erlexec = erlexec(&erlang)?;
     let home = sandbox::enter(slot, &erlang, ebin)?;
+    // (Read and checked once in a process, for every program.)
+    potion::builtin::modules();
     let mut source = String::new();
     std::io::stdin().read_to_string(&mut source).map_err(|e| e.to_string())?;
+    let job = if source.starts_with('s') { Job::Show } else { Job::Run };
+    let source = source.get(1..).unwrap_or_default();
 
     let bin = erlexec.parent().unwrap();
-    for (name, value) in [("ROOTDIR", erlang.as_path()), ("BINDIR", bin), ("EMU", Path::new("beam")), ("PROGNAME", Path::new("erl")), ("HOME", &home), ("TMPDIR", &home)] {
-        std::env::set_var(name, value);
-    }
+    erlang_names(&erlang, bin, &home);
     // The compiler asks it about regex literals.
     std::env::set_var("ERL", &erlexec);
     // (And to run the code of `@validates` and `@embed`: small, as below.)
@@ -109,9 +118,9 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
 
     let wrong = |error: Finding| {
         answer(&Compiled { error: Some(error), ..Default::default() });
-        Ok(())
+        Err(String::new())
     };
-    let mut versions = match parts::split(&source) {
+    let mut versions = match parts::split(source) {
         Ok(versions) => versions,
         Err(error) => return wrong(error),
     };
@@ -155,7 +164,7 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
         if job == Job::Show {
             let rust: Vec<String> = outputs.iter().filter(own).filter_map(|o| Some(own_rust(&o.module, o.rust.as_ref()?))).collect();
             compiled.rust = Some(rust.join("\n")).filter(|r| !r.is_empty());
-            return become_erlang(&erlexec, ebin, &work, format!("{{show, [{}]}}.\n", files.join(", ")), &compiled);
+            return tell_erlang(&work, format!("{{show, [{}]}}.\n", files.join(", ")), &compiled);
         }
         for o in outputs.iter().filter(own).filter(|o| version.files.iter().any(|(f, _)| *f == o.path)) {
             for w in &o.warnings {
@@ -200,7 +209,7 @@ pub fn run(slot: u32, ebin: &Path, job: Job) -> Result<(), String> {
     }
     // The lib and the run-time modules are in `ebin`, already compiled.
     let plan = format!("{{run, [{}]}}.\n", plans.join(", "));
-    become_erlang(&erlexec, ebin, &work, plan, &compiled)
+    tell_erlang(&work, plan, &compiled)
 }
 
 /// Compiles one version. Its files are in `home` for that long: the
@@ -324,27 +333,43 @@ fn own_rust(module: &str, rust: &str) -> String {
     out + own
 }
 
-/// Gives the compiler's answer and becomes the Erlang VM, which does what
-/// `plan` says (runtime/tour_run.erl).
-fn become_erlang(erlexec: &Path, ebin: &Path, work: &Path, text: String, compiled: &Compiled) -> Result<(), String> {
+/// Gives the compiler's answer, and the VM the file that says what to do
+/// (runtime/tour_run.erl).
+fn tell_erlang(work: &Path, text: String, compiled: &Compiled) -> Result<(), String> {
+    use std::os::fd::FromRawFd;
     let io = |e: std::io::Error| e.to_string();
     let plan = work.join("plan");
     std::fs::write(&plan, text).map_err(io)?;
+    // (First, since the program may print at once.)
     answer(compiled);
     std::io::stdout().flush().map_err(io)?;
+    let mut vm = unsafe { std::fs::File::from_raw_fd(TO_VM) };
+    writeln!(vm, "{}", plan.display()).map_err(io)
+}
 
+fn erlang_names(erlang: &Path, bin: &Path, home: &Path) {
+    for (name, value) in [("ROOTDIR", erlang), ("BINDIR", bin), ("EMU", Path::new("beam")), ("PROGNAME", Path::new("erl")), ("HOME", home), ("TMPDIR", home)] {
+        std::env::set_var(name, value);
+    }
+}
+
+/// `potion-tour vm <slot> <ebin>`: becomes the Erlang VM of the run, which
+/// loads what it needs and waits for its standard input ([`tell_erlang`]).
+pub fn vm(slot: u32, ebin: &Path) -> Result<(), String> {
+    let erlang = erlang();
+    let erlexec = erlexec(&erlang)?;
+    let home = sandbox::enter(slot, &erlang, ebin)?;
+    erlang_names(&erlang, erlexec.parent().unwrap(), &home);
     use std::os::unix::process::CommandExt;
-    let error = std::process::Command::new(erlexec)
+    let error = std::process::Command::new(&erlexec)
         .env_remove("ERL")
         .env_remove("ERL_FLAGS")
-        // One scheduler of each kind, no input, small tables. (`+JMsingle`:
-        // machine code without a memory file, which the file size limit stops.)
-        .args(["-noshell", "-noinput", "+S", "1:1", "+SDcpu", "1:1", "+SDio", "1", "+A", "1", "+P", "65536", "+Q", "1024", "+t", "262144"])
+        // One scheduler of each kind, small tables. (`+JMsingle`: machine code
+        // without a memory file, which the file size limit stops.)
+        .args(["-noshell", "+S", "1:1", "+SDcpu", "1:1", "+SDio", "1", "+A", "1", "+P", "65536", "+Q", "1024", "+t", "262144"])
         .args(["+pc", "unicode", "+Bd", "+JMsingle", "true", "-pa"])
         .arg(ebin)
-        .args(["-s", "tour_run", "main", "-extra"])
-        .arg(&plan)
-        .stdin(std::process::Stdio::null())
+        .args(["-s", "tour_run", "main"])
         .exec();
     Err(format!("{}: {error}", erlexec.display()))
 }

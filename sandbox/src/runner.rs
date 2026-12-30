@@ -2,13 +2,14 @@
 //! out and cleans up. The tour's server (`src/` of the repository, in Potion)
 //! starts `potion-tour run` for each.
 
-use crate::program::{Compiled, Finding, Job};
+use crate::program::{Compiled, Finding, Job, TO_VM};
 use crate::sandbox;
 use serde::{Deserialize, Serialize};
-use std::io::{Read, Write};
+use std::io::{PipeReader, Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
@@ -83,11 +84,60 @@ enum End {
 /// Runs `source` in `slot`, or shows it compiled, and cleans the slot. The
 /// caller gives a slot to one run at a time.
 pub fn run(ebin: &Path, slot: u32, source: &[u8], job: Job) -> Result<Outcome, Failure> {
-    // (What a run left whose server was killed.)
-    reap(slot).map_err(Failure::Slot)?;
-    let outcome = in_slot(ebin, slot, source, job);
-    reap(slot).map_err(Failure::Slot)?;
-    outcome.map_err(Failure::Run)
+    let ready = Ready::new(ebin, slot)?;
+    ready.run(source, job)
+}
+
+/// The two processes of a run (program.rs), started and without a program.
+/// They end with the thread that started them.
+pub struct Ready {
+    slot: u32,
+    compiler: Child,
+    vm: Child,
+    stdin: ChildStdin,
+    stdout: PipeReader,
+}
+
+impl Ready {
+    pub fn new(ebin: &Path, slot: u32) -> Result<Ready, Failure> {
+        // (What a run left whose server was killed.)
+        reap(slot).map_err(Failure::Slot)?;
+        Ready::start(ebin, slot).map_err(|e| Failure::Run(e.to_string()))
+    }
+
+    fn start(ebin: &Path, slot: u32) -> std::io::Result<Ready> {
+        let (slot_name, ebin) = (slot.to_string(), ebin.display().to_string());
+        let errors = || if std::env::var_os("TOUR_DEBUG").is_some() { Stdio::inherit() } else { Stdio::null() };
+        let (stdout, output) = std::io::pipe()?;
+        let (orders, to_vm) = std::io::pipe()?;
+        let vm = this(&["vm", &slot_name, &ebin])?.stdin(orders).stdout(output.try_clone()?).stderr(errors()).process_group(0).spawn()?;
+        let mut compiler = this(&["sandbox", &slot_name, &ebin])?;
+        compiler.stdin(Stdio::piped()).stdout(output).stderr(errors()).process_group(0);
+        let fd = to_vm.as_raw_fd();
+        unsafe {
+            compiler.pre_exec(move || match fd == TO_VM {
+                // (`dup2` to itself would keep it from the new program.)
+                true if libc::fcntl(fd, libc::F_SETFD, 0) == 0 => Ok(()),
+                false if libc::dup2(fd, TO_VM) == TO_VM => Ok(()),
+                _ => Err(std::io::Error::last_os_error()),
+            });
+        }
+        let mut compiler = compiler.spawn()?;
+        let stdin = compiler.stdin.take().unwrap();
+        Ok(Ready { slot, compiler, vm, stdin, stdout })
+    }
+
+    /// Whether both still wait: the system may have ended one, for its memory.
+    pub fn waits(&mut self) -> bool {
+        matches!((self.compiler.try_wait(), self.vm.try_wait()), (Ok(None), Ok(None)))
+    }
+
+    pub fn run(self, source: &[u8], job: Job) -> Result<Outcome, Failure> {
+        let slot = self.slot;
+        let outcome = in_slot(self, source, job);
+        reap(slot).map_err(Failure::Slot)?;
+        outcome.map_err(Failure::Run)
+    }
 }
 
 fn this(args: &[&str]) -> std::io::Result<Command> {
@@ -105,29 +155,26 @@ fn reap(slot: u32) -> Result<(), String> {
     if status.success() { Ok(()) } else { Err(format!("reap: {status}")) }
 }
 
-fn in_slot(ebin: &Path, slot: u32, source: &[u8], job: Job) -> Result<Outcome, String> {
+fn in_slot(ready: Ready, source: &[u8], job: Job) -> Result<Outcome, String> {
     let io = |e: std::io::Error| e.to_string();
-    let (slot_name, ebin) = (slot.to_string(), ebin.display().to_string());
-    let mut args = vec!["sandbox", &slot_name, &ebin];
-    let mut longest = LONGEST_OUTPUT;
-    if job == Job::Show {
-        args.push("show");
-        longest = LONGEST_CODE;
-    }
-    let mut child = this(&args)
-        .map_err(io)?
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(if std::env::var_os("TOUR_DEBUG").is_some() { Stdio::inherit() } else { Stdio::null() })
-        .process_group(0)
-        .spawn()
-        .map_err(io)?;
-    let pid = child.id();
-    let mut stdin = child.stdin.take().unwrap();
-    let mut stdout = child.stdout.take().unwrap();
+    let Ready { slot, mut compiler, mut vm, mut stdin, mut stdout } = ready;
+    let longest = if job == Job::Show { LONGEST_CODE } else { LONGEST_OUTPUT };
+    let pids = [compiler.id(), vm.id()];
+    let kill = || -> Result<(), String> {
+        match sandbox::is_root() {
+            true => reap(slot),
+            false => {
+                pids.iter().for_each(|&pid| unsafe {
+                    libc::kill(-(pid as i32), libc::SIGKILL);
+                });
+                Ok(())
+            }
+        }
+    };
     let started = Instant::now();
     // (A program that cannot be compiled may not read all of it. It fits into
     // the pipe, so this does not wait.)
+    let _ = stdin.write_all(if job == Job::Show { b"s" } else { b"r" });
     let _ = stdin.write_all(source);
     drop(stdin);
 
@@ -142,6 +189,7 @@ fn in_slot(ebin: &Path, slot: u32, source: &[u8], job: Job) -> Result<Outcome, S
     });
     let mut text = Vec::new();
     let mut watched = started;
+    let mut compiled = None;
     let end = loop {
         match parts.recv_timeout(WATCH) {
             Ok(part) => {
@@ -154,24 +202,29 @@ fn in_slot(ebin: &Path, slot: u32, source: &[u8], job: Job) -> Result<Outcome, S
             Err(RecvTimeoutError::Disconnected) => break End::Done,
             Err(RecvTimeoutError::Timeout) => {}
         }
+        if compiled.is_none() {
+            compiled = compiler.try_wait().map_err(io)?;
+            // There is nothing to run: the VM need not get ready for it.
+            if compiled.is_some_and(|s| !s.success()) {
+                kill()?;
+            }
+        }
         // (Also while it prints without a pause.)
         if watched.elapsed() >= WATCH {
             watched = Instant::now();
             if started.elapsed() > TIME {
                 break End::Time;
             }
-            if memory(pid, slot) > MEMORY {
+            if memory(&pids, slot) > MEMORY {
                 break End::Memory;
             }
         }
     };
     // Whatever is left goes, also when the program closed its output.
-    if sandbox::is_root() {
-        reap(slot)?;
-    } else {
-        unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
-    }
-    let status = child.wait().map_err(io)?;
+    kill()?;
+    let ran = vm.wait().map_err(io)?;
+    let compiled = compiler.wait().map_err(io)?;
+    let status = if compiled.success() { ran } else { compiled };
     let mut outcome = read(&text, end, status)?;
     if job == Job::Show && outcome.compile_error.is_none() {
         let code = std::mem::take(&mut outcome.output);
@@ -189,8 +242,8 @@ fn failed(error: &str) -> Outcome {
 
 /// The memory a run uses now, in bytes: that of every process of its slot's
 /// user, since a program can start Erlang again. Without root all runs have
-/// one user, and only the main process is known.
-fn memory(pid: u32, slot: u32) -> u64 {
+/// one user, and only the two it began with are known.
+fn memory(pids: &[u32], slot: u32) -> u64 {
     let pages = |pid: u32| -> u64 { std::fs::read_to_string(format!("/proc/{pid}/statm")).ok().and_then(|s| s.split(' ').nth(1)?.parse().ok()).unwrap_or(0) };
     let user = format!("Uid:\t{}\t", sandbox::FIRST_UID + slot);
     let used: u64 = match std::fs::read_dir("/proc") {
@@ -200,7 +253,7 @@ fn memory(pid: u32, slot: u32) -> u64 {
             .filter(|p| std::fs::read_to_string(format!("/proc/{p}/status")).is_ok_and(|s| s.contains(&user)))
             .map(pages)
             .sum(),
-        _ => pages(pid),
+        _ => pids.iter().map(|&pid| pages(pid)).sum(),
     };
     used * unsafe { libc::sysconf(libc::_SC_PAGESIZE) } as u64
 }

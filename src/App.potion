@@ -2,8 +2,31 @@ use Web;
 
 supervisor App {
     Runs(free: [n in 0..Settings.slots() - 1 -> n]);
+    Pool();
     WebServer(port: Settings.port(), handler: Site.handler(Runs), max_body: Hook.LONGEST) as Web;
     Welcome();
+}
+
+/// Keeps `potion-tour pool` running, which starts Erlang before a program
+/// comes. Without it programs run too, each about a quarter of a second later.
+server Pool() {
+    const ALWAYS = 4_000_000_000;
+
+    function init(state: Pool): Pool {
+        spawn_link { keep(); };
+        return state;
+    }
+
+    function keep(): void {
+        const done = Command.run(Settings.sandbox(), ["pool", "${Settings.slots()}"], timeout: ALWAYS);
+        const why = match (done) {
+            Ok(Command.Done(_, text)) -> String.trim(text),
+            Error(_) -> "it did not run",
+        };
+        IO.println("the pool ended: ${why}");
+        sleep(1000);
+        keep();
+    }
 }
 
 /// Says where the tour is, once the web server listens. Without a sandbox that

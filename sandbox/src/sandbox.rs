@@ -50,7 +50,8 @@ pub fn folder(slot: u32) -> PathBuf {
     std::env::temp_dir().join(format!("potion-tour-{slot}"))
 }
 
-/// Confines this process; gives the folder it may write to.
+/// Confines this process; gives the folder it may write to. A run has two
+/// processes, which share it: [`reap`] left none, so the first one makes it.
 pub fn enter(slot: u32, erlang: &Path, ebin: &Path) -> Result<PathBuf, String> {
     unsafe {
         // Out of memory: these processes go first, never the server.
@@ -65,8 +66,10 @@ pub fn enter(slot: u32, erlang: &Path, ebin: &Path) -> Result<PathBuf, String> {
         unsafe { check(libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL), "PR_SET_PDEATHSIG")? };
     }
     let home = folder(slot);
-    let _ = std::fs::remove_dir_all(&home);
-    std::fs::create_dir(&home).map_err(|e| format!("{}: {e}", home.display()))?;
+    match std::fs::create_dir(&home) {
+        Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(format!("{}: {e}", home.display())),
+        _ => {}
+    }
     std::env::set_current_dir(&home).map_err(|e| format!("{}: {e}", home.display()))?;
     limits()?;
     unsafe { check(libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0), "PR_SET_NO_NEW_PRIVS")? };

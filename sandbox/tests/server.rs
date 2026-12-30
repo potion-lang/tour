@@ -137,6 +137,19 @@ fn runs_programs() {
     assert_eq!(text(&v["value"]), "3");
 }
 
+/// The processes that wait for a program (src/pool.rs) run only one.
+#[test]
+fn starts_anew_for_each_run() {
+    let s = Server::start(1);
+    let externs = "extern module persistent_term {\n    function get(key: atom, other: int): int;\n    unchecked function put(key: atom, value: int): atom;\n}";
+    for _ in 0..3 {
+        let v = s.value(externs, "bool", "persistent_term.put(#seen, 1); File.write(\"left\", \"x\"); return persistent_term.get(#seen, 0) == 1 && File.exists(\"left\");");
+        assert_eq!(text(&v["value"]), "true", "{v}");
+        let v = s.value(externs, "(int, bool)", "return (persistent_term.get(#seen, 0), File.exists(\"left\"));");
+        assert_eq!(text(&v["value"]), "(0, false)", "{v}");
+    }
+}
+
 /// `// file:` and `// version` lines (src/parts.rs).
 #[test]
 fn runs_files_and_versions() {
