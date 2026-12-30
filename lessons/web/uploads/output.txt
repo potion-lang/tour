@@ -1,0 +1,4 @@
+My cat: cat.png, 18 bytes
+303 
+422 {"error":"choose a photo"}
+=> (#ok, ["1.png"])
