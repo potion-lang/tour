@@ -192,7 +192,9 @@ program. Both give up their rights before they read anything of it:
 
 The two are started before there is a program (`sandbox/src/pool.rs`), so that
 nobody waits for Erlang to start: each slot has a pair that waits, with about
-75 MB of memory. A pair runs one program and is gone.
+75 MB of memory. A pair runs one program and is gone. So the one with the
+compiler gives no memory back to the system before it ends, which saves about a
+fifth of its time (`sandbox/src/arena.rs`).
 
 The server gives each address 20 runs and then one every two seconds, and lets
 it use half of the slots at the same time.
