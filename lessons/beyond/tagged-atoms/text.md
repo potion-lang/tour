@@ -6,4 +6,6 @@ Some libraries hand out names. Erlang's `ets`, which keeps tables in memory, giv
 
 `node` is made this way too: `type node = atom<#node>;`.
 
+Both come from one built-in type: `atom<T>` is `tagged<#atom, T>` and `ref<T>` is `tagged<#ref, T>`. The first argument says what the value is when the program runs. An open socket of `Tcp` is a `tagged<#port, #tcp>`, so `Tcp.Socket("hello")` does not compile.
+
 Try `ets.insert(#prices, ("tea", 5))`: it does not compile, and the message says `Table`.

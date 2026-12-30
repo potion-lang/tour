@@ -6,7 +6,7 @@ const KEYWORDS = new Set(
     "let manual match migrate module namespace native partial pattern pure raise receive receives return rust server spawn spawn_link struct " +
     "supervisor true try type unchecked use while").split(" "),
 );
-const TYPES = new Set("atom bool bytes float int int64 json list map number pid ref regex stream string task unknown void".split(" "));
+const TYPES = new Set("atom bool bytes float int int64 json list map number pid ref regex stream string tagged task unknown void".split(" "));
 // A sigil's text has no `${...}`; of an ordinary string this finds only the quote.
 const TOKEN = /(\/\/[^\n]*)|(\br"(?:\\.|[^"\\\n])*(?:"[a-z]*)?)|(")|(#(?:"[^"\n]*"?|[A-Za-z_]\w*[?!]?))|(\b\d[\w]*(?:\.\d\w*)?)|(@[A-Za-z_]\w*(?:\.\w+)*)|([A-Za-z_]\w*)|([{}\n])/g;
 // `provide` and the words that go with it are names elsewhere.
