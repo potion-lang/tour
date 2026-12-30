@@ -196,6 +196,10 @@ nobody waits for Erlang to start: each slot has a pair that waits, with about
 compiler gives no memory back to the system before it ends, which saves about a
 fifth of its time (`sandbox/src/arena.rs`).
 
+What the compiler finds out about the lib and the web package is the same in
+every run: `prepare` keeps it (`run.cache` and `show.cache`, beside the compiled
+modules), and the runs only read it.
+
 The server gives each address 20 runs and then one every two seconds, and lets
 it use half of the slots at the same time.
 Compose adds a second wall: the container has a read-only file system, no way

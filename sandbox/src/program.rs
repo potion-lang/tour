@@ -10,6 +10,7 @@
 use crate::parts::{self, Version};
 use crate::sandbox;
 use potion::ast::{Type, Visibility};
+use potion::cache::{Mode, Setup};
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -28,6 +29,15 @@ pub fn priv_folder(ebin: &Path) -> PathBuf {
 /// The modules of the package that `prepare` compiled, in the folder with the
 /// lib's: a line for each, see `known`.
 const COMPILED: &str = "web.modules";
+
+/// What the compiler found out about the lib and the package when `prepare`
+/// compiled them (potion's `src/cache.rs`): a file for each job, beside the
+/// modules. The runs only read it.
+fn checked(ebin: &Path, job: Job, mode: Mode) -> Setup {
+    let file = if job == Job::Run { "run.cache" } else { "show.cache" };
+    // (One Erlang for `prepare` and the runs: nothing to tell apart.)
+    Setup { file: ebin.join(file), mode, also: String::new() }
+}
 
 /// A module as `prepare` writes it into `COMPILED`: the same line means the
 /// same code, whatever the program around it is.
@@ -144,7 +154,7 @@ pub fn run(slot: u32, ebin: &Path) -> Result<(), String> {
     let mut plans = Vec::new();
     let last = versions.len() - 1;
     for (n, version) in versions.iter().enumerate() {
-        let outputs = match compile(version, &home, job) {
+        let outputs = match compile(version, &home, job, checked(ebin, job, Mode::Fixed)) {
             Ok(outputs) => outputs,
             // (The web package's own files are not in the editor.)
             Err(e) if version.files.iter().any(|(f, _)| *f == e.path) => return wrong(found(version, &e.error.message, &e.path, Some(e.error.span))),
@@ -212,9 +222,16 @@ pub fn run(slot: u32, ebin: &Path) -> Result<(), String> {
     tell_erlang(&work, plan, &compiled)
 }
 
+/// How the compiler works for a job, whatever the program is.
+fn options(job: Job) -> potion::Options {
+    let run = job == Job::Run;
+    // `Show` is as `potion build` compiles: pure functions in Rust.
+    potion::Options { no_nif: run, beam_fallback: run, keep_ast: run, tests: if run { potion::Tests::Check } else { potion::Tests::Leave }, ..Default::default() }
+}
+
 /// Compiles one version. Its files are in `home` for that long: the
 /// compiler looks for the parts of a declaration on disk.
-fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::CompileOutput>, potion::FileError> {
+fn compile(version: &Version, home: &Path, job: Job, cache: Setup) -> Result<Vec<potion::CompileOutput>, potion::FileError> {
     let is = |f: &Path, ending: &str| f.to_string_lossy().ends_with(ending);
     let mut schema: Vec<(PathBuf, String)> = version.files.iter().filter(|(f, _)| is(f, ".sql")).cloned().collect();
     schema.sort();
@@ -234,10 +251,10 @@ fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::Compi
     }
     let tests = match job {
         Job::Run if sources.iter().any(|(f, _)| potion::partial::is_test_file(f)) => potion::Tests::Run,
-        Job::Run => potion::Tests::Check,
+        Job::Run => options(job).tests,
         Job::Show => {
             sources.retain(|(f, _)| !potion::partial::is_test_file(f));
-            potion::Tests::Leave
+            options(job).tests
         }
     };
     // Folders with a potion.toml are packages, which the program depends on.
@@ -247,12 +264,9 @@ fn compile(version: &Version, home: &Path, job: Job) -> Result<Vec<potion::Compi
         version: version.name.clone(),
         sql: (!schema.is_empty()).then(|| potion::sql::Setup { dialect: "postgres".to_string(), files: schema, database: None }),
         tests,
-        // `Show` is as `potion build` compiles: pure functions in Rust.
-        no_nif: job == Job::Run,
-        beam_fallback: job == Job::Run,
-        keep_ast: job == Job::Run,
+        cache: Some(cache),
         extra_sources: if packages.is_empty() { Vec::new() } else { sources.clone() },
-        ..Default::default()
+        ..options(job)
     };
     let mut written = Vec::new();
     let in_packages = version.files.iter().filter(|(f, _)| packages.iter().any(|(_, folder)| f.starts_with(folder)));
@@ -379,12 +393,12 @@ pub fn vm(slot: u32, ebin: &Path) -> Result<(), String> {
 const RUNTIME: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/runtime.rs"));
 
 /// The web package's modules, as a run compiles them.
-fn web_modules(work: &Path) -> Result<Vec<potion::CompileOutput>, String> {
+fn web_modules(work: &Path, job: Job, cache: Setup) -> Result<Vec<potion::CompileOutput>, String> {
     // (With the names of `WEB_SCHEMAS`, so that nothing is left out.)
     let names: Vec<&str> = WEB_SCHEMAS.iter().map(|(name, _, _)| *name).collect();
     let program = format!("use Web;\n\n// {}\nmodule Main {{\n    export function main() {{ }}\n}}\n", names.join(" "));
     let version = Version { files: vec![(parts::MAIN.into(), program)], ..Default::default() };
-    let outputs = compile(&version, &work.join("web"), Job::Run).map_err(|e| e.render())?;
+    let outputs = compile(&version, &work.join("web"), job, cache).map_err(|e| e.render())?;
     Ok(outputs.into_iter().filter(|o| !o.lib && !o.extern_only && o.kind != "runtime" && o.module.starts_with("Web.")).collect())
 }
 
@@ -393,16 +407,24 @@ fn web_modules(work: &Path) -> Result<Vec<potion::CompileOutput>, String> {
 pub fn prepare(ebin: &Path) -> Result<(), String> {
     let io = |e: std::io::Error| format!("{}: {e}", ebin.display());
     std::fs::create_dir_all(ebin).map_err(io)?;
-    let options = potion::Options { no_nif: true, beam_fallback: true, all_lib: true, ..Default::default() };
-    let outputs = potion::compile_sources_with(vec![(PathBuf::from("prepare.potion"), "module Prepare { }".to_string())], &[], &options).map_err(|e| e.render())?;
     let work = ebin.join("forms");
     std::fs::create_dir_all(&work).map_err(io)?;
+    // All of the lib and the package as the runs compile them.
+    let compiled = |job: Job| {
+        let cache = checked(ebin, job, Mode::All);
+        let _ = std::fs::remove_file(&cache.file);
+        let options = potion::Options { all_lib: true, cache: Some(cache.clone()), ..options(job) };
+        let lib = potion::compile_sources_with(vec![(PathBuf::from("prepare.potion"), "module Prepare { }".to_string())], &[], &options).map_err(|e| e.render())?;
+        Ok::<_, String>((lib, web_modules(&work, job, cache)?))
+    };
+    compiled(Job::Show)?;
+    let (outputs, package) = compiled(Job::Run)?;
     let mut files = Vec::new();
     for o in outputs.iter().filter(|o| o.lib && !o.forms.is_empty()) {
         files.push(potion::write_forms(o, &work).map_err(io)?);
     }
     let mut web = String::new();
-    for o in web_modules(&work)? {
+    for o in package {
         files.push(potion::write_forms(&o, &work).map_err(io)?);
         web += &format!("{}\n", known(&o));
     }
