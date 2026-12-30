@@ -1,0 +1,27 @@
+struct Celsius(degrees: float) {
+    @Operator.cast
+    export function to_fahrenheit(c: Celsius): Fahrenheit -> Fahrenheit(c.degrees * 1.8 + 32.0);
+}
+
+struct Fahrenheit(degrees: float);
+
+struct Tag(name: string) {
+    @Operator.cast(implicit: true)
+    export function of(name: string): Tag -> Tag(String.lower(name));
+
+    @Operator.cast(implicit: true)
+    export function to_string(t: Tag): string -> "#${t.name}";
+}
+
+struct Post(title: string, price: Decimal, tag: Tag);
+
+module Main {
+    export function main() {
+        const today = Celsius(20.0);
+        IO.println("${((Fahrenheit) today).degrees} degrees");
+
+        const post = Post("Green tea", 5, "Drinks");
+        IO.println("${post.title} for ${post.price}, ${post.tag}");
+        IO.println("with a cup: ${post.price + (Decimal) "2.50"}");
+    }
+}

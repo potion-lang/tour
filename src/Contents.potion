@@ -207,6 +207,7 @@ module Contents {
             "by-type",
             "on-functions",
             "operators",
+            "casts",
             "parameters-from-text",
             "validates",
         ]),
