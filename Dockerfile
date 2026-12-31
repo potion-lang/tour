@@ -1,8 +1,8 @@
 # The tour's server: docker build -t potion-tour .
 # The compiler and the web package come from GitHub, at these commits. After a
 # change there, pin.sh puts the newest ones here. (Before FROM: for all stages.)
-ARG POTION=4122eacc9d4eebead519221b82ff68ac080c7513
-ARG WEB=312ac3458c3cb1ab208226c94450fb190f92e1ed
+ARG POTION=2857f4ca9416748c3b61d1fc034c74f7b8ae79c5
+ARG WEB=cf5e0f45b898dfd323a1813e93fbb33b70fb7004
 FROM rust:1-slim-trixie AS build
 ARG POTION WEB
 ADD https://github.com/potion-lang/potion.git#$POTION /build/potion

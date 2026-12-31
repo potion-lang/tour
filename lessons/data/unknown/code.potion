@@ -4,7 +4,10 @@ module Main {
     function describe(v: unknown): string {
         return match (v) {
             n: int -> "the number ${n}",
-            s: string -> "the text ${s}",
+            b: bytes -> match (Bytes.to_string(b)) {
+                Ok(text) -> "the text ${text}",
+                #none -> "${Bytes.size(b)} bytes",
+            },
             Tea(name, grams) -> "${grams} grams of ${name}",
             (#ok, _) -> "something that went well",
             _ -> "no idea",
