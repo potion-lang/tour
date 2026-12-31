@@ -6,7 +6,7 @@ module Main {
 
     function page_size(): int -> Application.get<int>(#shop, #page_size) ?? 20;
 
-    export function main(): (int, int, Result<string, Failure>) {
-        return (port(), page_size(), try Env.require("DB_PASSWORD"));
+    export function main(): (int, int, Result<string, string>) {
+        return (port(), page_size(), Result.map_error(try Env.require("DB_PASSWORD"), f -> f.text()));
     }
 }

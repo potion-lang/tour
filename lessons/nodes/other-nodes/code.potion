@@ -9,7 +9,7 @@ module Main {
     function shop(there: node): Result<(int, list<string>), string> {
         return match (try fill(App.on(there).Cart("ada"))) {
             Ok(size) -> Ok((size, App.on(there).Cart.keys())),
-            Error((_, why)) -> Error("the shop is gone: ${why}"),
+            Error(f) -> Error("the shop is gone: ${f.text()}"),
         };
     }
 

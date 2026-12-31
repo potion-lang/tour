@@ -1,1 +1,1 @@
-=> [(#ok, 70), (#error, (#error, "the amount cannot be negative")), (#error, (#error, "badarith"))]
+=> (["70", "the amount cannot be negative", "badarith"], 0)

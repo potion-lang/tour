@@ -28,7 +28,7 @@ partial module Fees {
     }
 
     test "refuses a negative amount" {
-        assert const Error((_, why)) = try withdraw(100, -5);
-        assert why == "the amount is negative";
+        assert const Error(f) = try withdraw(100, -5);
+        assert f.text() == "the amount is negative";
     }
 }

@@ -4,7 +4,7 @@ module Main {
         return String.length(item) * 10;
     }
 
-    export function main(): (Option<int>, int, list<int>, Result<int, Failure>) {
+    export function main(): (Option<int>, int, list<int>, Result<int, string>) {
         const slow = Task.start(() -> price("coffee"));
         const early = Task.await_within(slow, 10);
         const patient = Task.await(slow);
@@ -14,6 +14,6 @@ module Main {
 
         const none = 0;
         const broken = Task.start(() -> 100 / none);
-        return (early, patient, Task.map_limit(["tea", "cake", "milk"], 2, price), try Task.await(broken));
+        return (early, patient, Task.map_limit(["tea", "cake", "milk"], 2, price), Result.map_error(try Task.await(broken), f -> f.text()));
     }
 }

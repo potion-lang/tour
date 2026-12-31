@@ -8,11 +8,26 @@ module Main {
 
     function share(total: int, people: int): int -> total / people;
 
-    export function main(): list<Result<int, Failure>> {
-        return [
+    function shown(result: Result<int, Failure>): string -> match (result) {
+        Ok(n) -> "${n}",
+        Error(f) -> f.text(),
+    };
+
+    // Sharing among nobody gives 0. Any other failure is raised again.
+    function share_or_zero(total: int, people: int): int {
+        return match (try share(total, people)) {
+            Ok(n) -> n,
+            Error(Failure(#error, #badarith, _)) -> 0,
+            Error(f) -> raise f,
+        };
+    }
+
+    export function main(): (list<string>, int) {
+        const results: list<Result<int, Failure>> = [
             try withdraw(100, 30),
             try withdraw(100, -5),
             try share(100, 0),
         ];
+        return ([r in results -> shown(r)], share_or_zero(100, 0));
     }
 }

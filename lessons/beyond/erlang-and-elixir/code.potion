@@ -8,12 +8,12 @@ extern module lists {
 }
 
 module Main {
-    export function main(): (float, list<int>, Result<string, Failure>) {
+    export function main(): (float, list<int>, Result<string, string>) {
         return (
             Trig.sin(0),
             lists.seq(1, 5),
             // `nth` gives an int here, not the declared string.
-            try lists.nth(1, [7, 8, 9]),
+            Result.map_error(try lists.nth(1, [7, 8, 9]), f -> f.text()),
         );
     }
 }

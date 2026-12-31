@@ -1,1 +1,1 @@
-=> (8080, 20, (#error, (#error, "{missing_env,<<\"DB_PASSWORD\">>}")))
+=> (8080, 20, (#error, "{missing_env,<<\"DB_PASSWORD\">>}"))

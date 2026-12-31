@@ -1,10 +1,10 @@
 module Main {
-    export function main(): (string, Result<string, Failure>) {
+    export function main(): (string, Result<string, string>) {
         App.start();
         return (
             Office.order(Node.self()),
             // Needs `--name`, which this program was started without.
-            try Office.visit("shop@127.0.0.1"),
+            Result.map_error(try Office.visit("shop@127.0.0.1"), f -> f.text()),
         );
     }
 }
