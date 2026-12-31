@@ -17,7 +17,7 @@ module Echo {
     // Runs for each connection, in a process of its own.
     export function talk(socket: Tcp.Socket): void {
         while (const Ok(line) = socket.read_line()) {
-            socket.write_text("${answer(line)}\n");
+            const _ = socket.write_text("${answer(line)}\n");
         }
     }
 

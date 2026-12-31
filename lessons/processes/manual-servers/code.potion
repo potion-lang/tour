@@ -27,7 +27,7 @@ module Main {
         App.Cart.stop("joe");
 
         const before = enter("the library");
-        App.Room.start("the library");
+        const _ = App.Room.start("the library");
         return (open, App.Cart.keys(), before, enter("the library"));
     }
 }
