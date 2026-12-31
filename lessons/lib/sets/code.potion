@@ -1,0 +1,16 @@
+module Main {
+    export function main() {
+        const monday = Set.from(["tea", "cake", "tea"]);
+        const tuesday = Set.from(["tea", "rum"]);
+
+        IO.println("${monday.size()} things on Monday");
+        IO.println("cake on Tuesday: ${tuesday.contains("cake")}");
+
+        for (const item in monday.union(tuesday)) {
+            IO.println("- ${item}");
+        }
+        IO.println("both days: ${String.join(monday.intersection(tuesday).to_list(), ", ")}");
+        IO.println("only Monday: ${String.join(monday.difference(tuesday).to_list(), ", ")}");
+        IO.println("equal: ${monday == Set.from(["cake"]).add("tea")}");
+    }
+}

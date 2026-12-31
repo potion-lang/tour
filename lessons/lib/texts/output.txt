@@ -1,0 +1,9 @@
+Tea.......  4.50
+Çay.......  3.00
+Biscuits.. 12.25
+? no price
+================
+tea + cake + rum
+true false
+oti
+ç-a-y

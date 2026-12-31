@@ -1,0 +1,21 @@
+struct Counter(count: int) {
+    export function add(c: Counter): Counter -> Counter(c.count + 1);
+
+    @Allow.unused_result(in_callers: true)
+    export function show(c: Counter): Counter {
+        IO.println("count: ${c.count}");
+        return c;
+    }
+}
+
+module Main {
+    @Allow.unused_function
+    function later(): string -> "not used yet";
+
+    export function main() {
+        const c = Counter(1);
+        c.show();
+        c.add();
+        c.add().show();
+    }
+}

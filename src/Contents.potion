@@ -94,6 +94,10 @@ module Contents {
         ]),
         Chapter("The lib", "lib", [
             "list-module",
+            "more-lists",
+            "texts",
+            "sets",
+            "inspect",
             "math",
             "decimals",
             "atoms-and-text",
@@ -157,6 +161,7 @@ module Contents {
             "provide-tests",
             "documentation",
             "deprecated",
+            "allowed-warnings",
             "projects",
             "prompt",
             "embedded-files",

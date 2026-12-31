@@ -178,7 +178,8 @@ pub fn run(slot: u32, ebin: &Path) -> Result<(), String> {
         }
         for o in outputs.iter().filter(own).filter(|o| version.files.iter().any(|(f, _)| *f == o.path)) {
             for w in &o.warnings {
-                let found = found(version, &w.message, &o.path, Some(w.span));
+                // (With the name that `@Allow` takes, as `potion` shows it.)
+                let found = found(version, &format!("{} [{}]", w.message, w.kind.name()), &o.path, Some(w.span));
                 // (A file that two versions share.)
                 if !compiled.warnings.contains(&found) {
                     compiled.warnings.push(found);

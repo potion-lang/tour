@@ -1,0 +1,14 @@
+struct Drink(name: string, price: int);
+
+module Main {
+    export function main() {
+        IO.inspect(Drink("tea", 25), "a struct");
+        IO.inspect({tea: 25, coffee: 35});
+
+        const cheapest = [35, 25, 30]
+            |> List.sort()
+            |> IO.inspect("sorted")
+            |> List.first();
+        IO.inspect(cheapest);
+    }
+}

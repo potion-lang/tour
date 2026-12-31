@@ -1,0 +1,4 @@
+a struct: Drink(name: "tea", price: 25)
+{#coffee: 35, #tea: 25}
+sorted: [25, 30, 35]
+(#ok, 25)

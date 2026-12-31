@@ -1,0 +1,10 @@
+3 letters: tea, tea, rum
+4 letters: cake
+7 letters: biscuit
+tea is there 2 times
+the longest: biscuit
+3 short, 2 long
+0. tea and cake
+1. tea and rum
+2. biscuit
+9.90 < 10.50

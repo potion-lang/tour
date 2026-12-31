@@ -1,2 +1,2 @@
-warning on line 3: `Shop.cost` is deprecated: use price
+warning on line 3: `Shop.cost` is deprecated: use price [deprecated]
 => 30

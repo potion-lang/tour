@@ -1,0 +1,23 @@
+struct Order(item: string, price: Decimal);
+
+module Main {
+    export function main() {
+        const words = ["tea", "cake", "tea", "rum", "biscuit"];
+        for (const (length, same) in List.group_by(words, String.length)) {
+            IO.println("${length} letters: ${String.join(same, ", ")}");
+        }
+        IO.println("tea is there ${Map.get(List.frequencies(words), "tea") ?? 0} times");
+        IO.println("the longest: ${List.max_by(words, String.length) ?? "none"}");
+
+        const (short, long) = List.partition(words, (w) -> String.length(w) < 4);
+        IO.println("${List.length(short)} short, ${List.length(long)} long");
+
+        for (const (pair, i) in List.with_index(List.chunk(words, 2))) {
+            IO.println("${i}. ${String.join(pair, " and ")}");
+        }
+
+        const orders = [Order("tea", (Decimal) "10.50"), Order("cake", (Decimal) "9.90")];
+        const prices = List.sort_with([o in orders -> o.price], Decimal.compare);
+        IO.println(String.join([p in prices -> p.format(2)], " < "));
+    }
+}
