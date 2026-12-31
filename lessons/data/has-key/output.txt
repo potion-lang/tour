@@ -1,5 +1,6 @@
 25, 0
 total: 60
 teas: 2
+value: 50, 0
 sure: 35
-error on line 25: {badkey,<<"juice">>}
+error on line 33: {badkey,<<"juice">>}

@@ -22,6 +22,14 @@ module Main {
         return counts;
     }
 
+    function value(a: string, b: string): int {
+        if (a == b) {
+            return 0;
+        }
+        const menu = {[a]: {price: 25}, [b]: {size: 2}};
+        return menu[a].price * menu[b].size;
+    }
+
     function sure(prices: map<string, int>, drink: string): int -> unchecked prices[drink];
 
     export function main() {
@@ -29,6 +37,7 @@ module Main {
         IO.println("${price(prices, "tea")}, ${price(prices, "juice")}");
         IO.println("total: ${total(prices, ["tea", "juice", "coffee"])}");
         IO.println("teas: ${Map.get(count(["tea", "coffee", "tea"]), "tea") ?? 0}");
+        IO.println("value: ${value("tea", "coffee")}, ${value("tea", "tea")}");
         IO.println("sure: ${sure(prices, "coffee")}");
         IO.println("juice: ${sure(prices, "juice")}");
     }
