@@ -8,7 +8,7 @@ module Main {
     }
 
     // The request that a browser sends with this cookie.
-    function request(value: string): Request -> Request("GET", [], {}, {"cookie": "login=${value}"}, "");
+    function request(value: string): Request -> Request("GET", [], {}, {"cookie": "login=${value}"}, bytes[]);
 
     function greet(req: Request): string {
         return match (login().read(req)) {
@@ -24,6 +24,6 @@ module Main {
         IO.println("sealed: ${greet(request(cookie.value))}");
         IO.println("changed: ${greet(request("${cookie.value}x"))}");
         IO.println("forged: ${greet(request(forged.value))}");
-        IO.println("no cookie: ${greet(Request("GET", [], {}, {}, ""))}");
+        IO.println("no cookie: ${greet(Request("GET", [], {}, {}, bytes[]))}");
     }
 }

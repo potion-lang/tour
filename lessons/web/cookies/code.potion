@@ -10,9 +10,9 @@ module Main {
     }
 
     export function main() {
-        show(Shop.page(Request("GET", [], {}, {}, "")));
+        show(Shop.page(Request("GET", [], {}, {}, bytes[])));
         show(Shop.choose("dark"));
-        show(Shop.page(Request("GET", [], {}, {"cookie": "theme=dark"}, "")));
+        show(Shop.page(Request("GET", [], {}, {"cookie": "theme=dark"}, bytes[])));
         show(Shop.forget());
     }
 }

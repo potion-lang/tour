@@ -19,7 +19,7 @@ struct Pages(title: string) {
 module Main {
     export function main(): Counter {
         const site = Router.of([Pages("Cups")]);
-        const page = Http.response(site(Request("GET", ["counter"], {}, {}, "")));
+        const page = Http.response(site(Request("GET", ["counter"], {}, {}, bytes[])));
         // (The last line is the script's address.)
         IO.println(Regex.replace(page.body, r"<script.*", ""));
 

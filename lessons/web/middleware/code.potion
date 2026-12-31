@@ -18,8 +18,8 @@ module Main {
     export function main(): (Http.Reply, Http.Reply) {
         const api = Router.routes({"me": Me()}) |> branded();
         return (
-            api(Request("GET", ["me"], {}, {"authorization": "Bearer ada"}, "")),
-            api(Request("GET", ["me"], {}, {}, "")),
+            api(Request("GET", ["me"], {}, {"authorization": "Bearer ada"}, bytes[])),
+            api(Request("GET", ["me"], {}, {}, bytes[])),
         );
     }
 }

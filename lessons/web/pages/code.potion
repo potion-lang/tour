@@ -23,7 +23,7 @@ module Main {
 
     function visit(path: list<string>, accept: string = "text/html") {
         const site = Router.of([Teas(["Earl Grey", "Sencha"])]) |> Http.error_pages(error_page);
-        const response = Http.response(site(Request("GET", path, {}, {"accept": accept}, "")));
+        const response = Http.response(site(Request("GET", path, {}, {"accept": accept}, bytes[])));
         const to = Map.get(response.headers, "location") ?? response.body;
         IO.println("/${String.join(path, "/")}: ${response.status} ${to}");
     }

@@ -10,7 +10,7 @@ module Main {
     function sessions(): Sessions<Session> -> Sessions<Session>();
 
     // The request that a browser sends with this cookie.
-    function request(c: Cookie): Request -> Request("GET", [], {}, {"cookie": "${c.name}=${c.value}"}, "");
+    function request(c: Cookie): Request -> Request("GET", [], {}, {"cookie": "${c.name}=${c.value}"}, bytes[]);
 
     function show(req: Request): string -> match (sessions().read(req)) {
         Ok(Session(user, cart)) -> "${user} has ${String.join(cart, ", ")}",
@@ -19,7 +19,7 @@ module Main {
 
     export function main() {
         App.start();
-        const stranger = Request("GET", [], {}, {}, "");
+        const stranger = Request("GET", [], {}, {}, bytes[]);
         IO.println("before: ${show(stranger)}");
 
         const laptop = request(sessions().start(stranger, Session("ada")));

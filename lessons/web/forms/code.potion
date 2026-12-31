@@ -22,7 +22,7 @@ module Main {
     function send(body: string) {
         const headers = {"content-type": "application/x-www-form-urlencoded"};
         const site = Router.of([Orders(stock: 12)]);
-        const response = Http.response(site(Request("POST", ["orders"], {}, headers, body)));
+        const response = Http.response(site(Request("POST", ["orders"], {}, headers, String.to_bytes(body))));
         IO.println("${response.status} ${Map.get(response.headers, "location") ?? response.body}");
     }
 

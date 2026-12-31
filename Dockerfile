@@ -2,7 +2,7 @@
 # The compiler and the web package come from GitHub, at these commits. After a
 # change there, pin.sh puts the newest ones here. (Before FROM: for all stages.)
 ARG POTION=9dd89604967045267090da25f539a0729f452e5c
-ARG WEB=65a6b27f4bc5ccee2096eb99a70cfe0a74aac02d
+ARG WEB=1b28889e2375b0f6e1e533d4c5ec618ad4814bf0
 FROM rust:1-slim-trixie AS build
 ARG POTION WEB
 ADD https://github.com/potion-lang/potion.git#$POTION /build/potion

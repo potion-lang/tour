@@ -7,7 +7,7 @@ struct Hook(secret: string, branch: string, request: string) {
     export const LONGEST = 2 * 1024 * 1024;
 
     /// Whether GitHub signed `body` with the secret.
-    export function signed(h: Hook, signature: string, body: string): bool {
+    export function signed(h: Hook, signature: string, body: bytes): bool {
         const right = "sha256=${Bytes.to_hex(crypto.mac(#hmac, #sha256, h.secret, body))}";
         return String.length(signature) == String.length(right) && crypto.hash_equals(signature, right);
     }
@@ -34,7 +34,7 @@ struct Hooks(hook: Option<Hook>) {
         if (Http.header(req, "x-github-event") != Ok("push")) {
             return Response(204, "", {});
         }
-        const Ok(push) = Json.decode<Push>(req.body) else {
+        const Ok(push) = Http.body<Push>(req) else {
             return Http.error(400, "this is no push");
         };
         if (push.repository.full_name != REPOSITORY || push.moved != "refs/heads/${hook.branch}" || push.deleted) {
@@ -55,6 +55,6 @@ struct Push(repository: Repository, @Json.name("ref") moved: string, deleted: bo
 struct Repository(full_name: string);
 
 extern module crypto {
-    unchecked function mac(kind: #hmac, hash: #sha256, key: string, data: string): bytes;
+    unchecked function mac(kind: #hmac, hash: #sha256, key: string, data: bytes): bytes;
     function hash_equals(a: string, b: string): bool;
 }

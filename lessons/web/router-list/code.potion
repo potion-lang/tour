@@ -22,7 +22,7 @@ module Main {
     }
 
     function get(site: Http.Handler, path: list<string>) {
-        const response = Http.response(site(Request("GET", path, {}, {}, "")));
+        const response = Http.response(site(Request("GET", path, {}, {}, bytes[])));
         IO.println("/${String.join(path, "/")}: ${response.status} ${response.body}");
     }
 

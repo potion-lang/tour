@@ -23,7 +23,7 @@ struct Orders(shop: string) {
 module Main {
     function request(method: string, path: list<string>, body: string = "") {
         const api = Router.of([Orders("Tea house")]);
-        const response = Http.response(api(Request(method, path, {}, {}, body)));
+        const response = Http.response(api(Request(method, path, {}, {}, String.to_bytes(body))));
         IO.println("${method} /${String.join(path, "/")}: ${response.status} ${response.body}");
     }
 

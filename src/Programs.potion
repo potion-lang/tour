@@ -17,16 +17,19 @@ struct Programs(runs: server<Runs>, ip_header: Option<string>) {
         if (Http.header(req, "x-tour") != Ok("1")) {
             return Http.text("programs are run from the tour's pages", status: 403);
         }
-        if (Bytes.size(String.to_bytes(req.body)) > LONGEST) {
+        if (Bytes.size(req.body) > LONGEST) {
             return Http.text("the program is too long", status: 413);
         }
+        const Ok(program) = Bytes.to_string(req.body) else {
+            return Http.text("the program is not UTF-8 text", status: 400);
+        };
         const from = visitor(p, req);
         return match (p.runs.enter(from)) {
             #too_many -> Http.text("Your other programs are still running. Wait until one ends and try again.", status: 429),
             #too_often -> Http.text("That was a lot of runs. Wait a few seconds and try again.", status: 429),
             #ok -> {
                 defer p.runs.leave(from);
-                return match (Sandbox.run(p.runs, req.body, job)) {
+                return match (Sandbox.run(p.runs, program, job)) {
                     Ok(outcome) -> Response(200, outcome, {"content-type": "application/json", "cache-control": "no-store"}),
                     Error(#busy) -> Http.text("The server is busy. Try again in a moment.", status: 503),
                 };

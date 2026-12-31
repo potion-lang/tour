@@ -16,7 +16,7 @@ struct Orders(): Controller {
 module Main {
     function request(method: string, path: list<string>, body: string = "") {
         const api = Router.routes({"orders": Orders()});
-        const response = Http.response(api(Request(method, path, {}, {}, body)));
+        const response = Http.response(api(Request(method, path, {}, {}, String.to_bytes(body))));
         IO.println("${response.status} ${response.body}");
     }
 

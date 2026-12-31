@@ -39,7 +39,7 @@ supervisor App(strategy: #rest_for_one) {
 module Main {
     function status(cookies: map<string, string>): int {
         const site = Router.of([Rooms(App.Chat)]);
-        return Http.response(site(Request("GET", ["chat"], {}, cookies, ""))).status;
+        return Http.response(site(Request("GET", ["chat"], {}, cookies, bytes[]))).status;
     }
 
     export function main(): (int, int, unknown) receives unknown {

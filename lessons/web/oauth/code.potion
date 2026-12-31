@@ -12,7 +12,7 @@ module Main {
 
     function ask(path: list<string>): Response {
         const site = Router.of([Logins("/")]);
-        return Http.response(site(Request("GET", path, {}, {}, "")));
+        return Http.response(site(Request("GET", path, {}, {}, bytes[])));
     }
 
     export function main() {

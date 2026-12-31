@@ -15,7 +15,7 @@ module Main {
     }
 
     function ask(keys: map<string, User>, headers: map<string, string>): string ->
-        match (user(keys, Request("GET", ["me"], {}, headers, ""))) {
+        match (user(keys, Request("GET", ["me"], {}, headers, bytes[]))) {
             Ok(user) -> "hello, ${user.name}",
             Error(e) -> "${e.status}: ${e.message}",
         };

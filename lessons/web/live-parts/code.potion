@@ -28,7 +28,7 @@ module Main {
     export function main(): Row {
         App.start();
         const page = Orders(App.Changes, [Order(1, "Tea"), Order(2, "Cake")]);
-        const reply = Http.live(Request("GET", [], {}, {}, ""), page, body -> body);
+        const reply = Http.live(Request("GET", [], {}, {}, bytes[]), page, body -> body);
         IO.println(Regex.replace(reply.body, r"<!--.*?-->| live-tag|<script.*", ""));
 
         // What a click and a changed order do to a row.
