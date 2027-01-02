@@ -16,7 +16,7 @@ module Main {
     }
 
     export function main() {
-        IO.println(Json.encode(Order(Email("ada@example.com"), Decimal.of("12.50"))));
+        IO.println(Json.encode(Order(Email("ada@example.com"), (Decimal) "12.50")));
         IO.println(read("""{"customer": "ada@example.com", "total": 12.5}"""));
         IO.println(read("""{"customer": "ada", "total": 12.5}"""));
     }
