@@ -1,0 +1,5 @@
+add: timeout
+add again: timeout
+add_once: timeout
+add_once again: 1
+=> (2, 1)

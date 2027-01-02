@@ -1,0 +1,42 @@
+server Counter(count: int = 0, done: map<string, int> = {}) {
+    export call add(state: Counter): (int, Counter) timeout 50 {
+        sleep(150); // slow work
+        state.count += 1;
+        return (state.count, state);
+    }
+
+    export call add_once(state: Counter, id: string): (int, Counter) timeout 50 {
+        if (const Ok(before) = Map.get(state.done, id)) {
+            return (before, state); // done already
+        }
+        sleep(150);
+        state.count += 1;
+        state.done[id] = state.count;
+        return (state.count, state);
+    }
+
+    export call get(state: Counter): int -> state.count;
+}
+
+module Main {
+    function show(name: string, result: Result<int, Failure>): void {
+        match (result) {
+            Ok(n) -> IO.println("${name}: ${n}"),
+            Error(f) -> IO.println("${name}: ${f.text()}"),
+        }
+    }
+
+    export function main(): (int, int) {
+        const plain = Counter.start();
+        show("add", try plain.add());
+        sleep(200);
+        show("add again", try plain.add());
+        sleep(200);
+
+        const careful = Counter.start();
+        show("add_once", try careful.add_once("request-1"));
+        sleep(200);
+        show("add_once again", try careful.add_once("request-1"));
+        return (plain.get(), careful.get());
+    }
+}

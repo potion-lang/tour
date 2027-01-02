@@ -137,6 +137,7 @@ module Contents {
             "self",
             "links",
             "servers",
+            "timeouts",
             "typed-handlers",
             "later-replies",
             "generic-servers",
